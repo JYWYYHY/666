@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>音频直链测试工具</title>
+    <style>
+        body {
+            background-color: #F7F8FC;
+            color: #1F2329;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 50px;
+        }
+        h2 {
+            color: #4D6BFE;
+        }
+        .container {
+            background: #FFFFFF;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #E5E8F0;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 4px 16px rgba(77, 107, 254, 0.08);
+        }
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        input[type="text"] {
+            flex: 1;
+            padding: 10px;
+            background: #FFFFFF;
+            border: 1px solid #DCDFE6;
+            border-radius: 8px;
+            color: #1F2329;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        input[type="text"]::placeholder {
+            color: #9CA3AF;
+        }
+        input[type="text"]:focus {
+            border-color: #4D6BFE;
+            box-shadow: 0 0 0 3px rgba(77, 107, 254, 0.12);
+        }
+        button {
+            padding: 10px 20px;
+            background: #4D6BFE;
+            color: #FFFFFF;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background: #3B5BFD;
+        }
+        audio {
+            width: 100%;
+            margin-top: 10px;
+            border-radius: 4px;
+        }
+        .status {
+            margin-top: 15px;
+            font-size: 13px;
+            color: #6B7280;
+            word-break: break-all;
+        }
+        .status.error {
+            color: #F53F3F;
+        }
+        .status.success {
+            color: #00B42A;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>音频直链测试</h2>
+
+    <div class="container">
+        <div class="input-group">
+            <input type="text" id="urlInput" placeholder="请粘贴音频直链（http:// 或 https:// 开头）" />
+            <button onclick="loadAudio()">加载并播放</button>
+        </div>
+
+        <!-- 核心测试对象：audio 标签 -->
+        <audio id="myAudio" controls preload="none"></audio>
+
+        <div class="status" id="statusText">等待输入链接...</div>
+    </div>
+
+    <script>
+        const audio = document.getElementById('myAudio');
+        const urlInput = document.getElementById('urlInput');
+        const statusText = document.getElementById('statusText');
+
+        // 监听音频的错误事件，方便排查 403 等网络问题
+        audio.addEventListener('error', function(e) {
+            statusText.textContent = '❌ 播放失败：可能是链接无效，或者浏览器不支持该音频格式。';
+            statusText.className = 'status error';
+            console.error("Audio Error:", audio.error);
+        });
+
+        // 监听音频加载成功事件
+        audio.addEventListener('canplay', function() {
+            statusText.textContent = '✅ 加载成功！正在播放...';
+            statusText.className = 'status success';
+        });
+
+        function loadAudio() {
+            const url = urlInput.value.trim();
+
+            if (!url) {
+                statusText.textContent = '⚠️ 请先输入一个链接！';
+                statusText.className = 'status error';
+                return;
+            }
+
+            statusText.textContent = '⏳ 正在尝试加载音频...';
+            statusText.className = 'status';
+
+            // 核心操作：把你输入的内容塞进 audio 标签的 src 属性里
+            audio.src = url;
+
+            // 尝试播放（注意：现代浏览器需要用户交互才能自动播放，这里因为点了按钮，所以算作用户交互）
+            audio.play().catch(function(error) {
+                console.log("Play failed:", error);
+                // 自动播放被拦截或者网络加载失败，错误事件会处理
+            });
+        }
+
+        // 支持回车键快捷测试
+        urlInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                loadAudio();
+            }
+        });
+    </script>
+</body>
+</html>

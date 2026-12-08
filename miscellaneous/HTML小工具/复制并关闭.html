@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>复制并关闭</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f5f6f8;
+      padding: 24px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 28px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      max-width: 420px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    #textInput {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 15px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      outline: none;
+      resize: vertical;
+      min-height: 44px;
+      font-family: inherit;
+    }
+    #textInput:focus { border-color: #2563eb; }
+    #copyBtn {
+      width: 100%;
+      padding: 13px 24px;
+      font-size: 15px;
+      color: #fff;
+      background: #2563eb;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    #copyBtn:hover { background: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <textarea id="textInput" rows="3">python -m http.server 8000</textarea>
+    <button id="copyBtn">复制并关闭</button>
+  </div>
+
+  <script>
+    const input = document.getElementById('textInput');
+    const btn = document.getElementById('copyBtn');
+
+    async function writeClipboard(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return;
+        } catch (e) {
+          legacyCopy(text);
+          return;
+        }
+      }
+      legacyCopy(text);
+    }
+
+    function legacyCopy(text) {
+      const tmp = document.createElement('textarea');
+      tmp.value = text;
+      tmp.style.position = 'fixed';
+      tmp.style.left = '-9999px';
+      document.body.appendChild(tmp);
+      tmp.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(tmp);
+      if (!ok) throw new Error('复制失败');
+    }
+
+    btn.addEventListener('click', async () => {
+      const text = input.value;
+      try {
+        await writeClipboard(text);
+        window.close();
+        setTimeout(() => {
+          if (window.history.length > 1) history.back();
+        }, 100);
+      } catch (err) {
+        console.error(err);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -559,6 +559,41 @@
      ]
     },
     {
+     "name": "HTML小工具",
+     "children": [
+      {
+       "name": "JSON文件筛选工具.html"
+      },
+      {
+       "name": "test-player-url.html"
+      },
+      {
+       "name": "图片魔数探测器.html"
+      },
+      {
+       "name": "复制并关闭.html"
+      },
+      {
+       "name": "标签编辑器.html"
+      },
+      {
+       "name": "组合字符随机生成器 · Zalgo Text Generator.html"
+      },
+      {
+       "name": "网易云封面获取.html"
+      },
+      {
+       "name": "网易云歌词 → 标准 LRC.html"
+      },
+      {
+       "name": "谨遵指令之意.htm"
+      },
+      {
+       "name": "随机字符串生成器.html"
+      }
+     ]
+    },
+    {
      "name": "光标",
      "children": [
       {
@@ -792,7 +827,7 @@
        "name": "check_mp3_kbps.py"
       },
       {
-       "name": "clean_BMK、LIB、PL.bat"
+       "name": "clean.bat"
       },
       {
        "name": "convert_gif_to_webp.py"
@@ -841,6 +876,9 @@
       },
       {
        "name": "MAS_AIO(Windows激活).cmd"
+      },
+      {
+       "name": "MP3标签图片转JPG.py"
       },
       {
        "name": "python generate_tree.py"
@@ -941,13 +979,13 @@
      "name": "autorun.inf"
     },
     {
+     "name": "city-bg.png"
+    },
+    {
      "name": "cmdysj.ttf"
     },
     {
      "name": "HoYo-Glyphs-20250529.zip"
-    },
-    {
-     "name": "JSON文件筛选工具.html"
     },
     {
      "name": "Saira Expanded Medium.ttf"
@@ -962,6 +1000,9 @@
      "name": "Source Han Sans & Saira Hybrid-Regular.ttf"
     },
     {
+     "name": "tampermonkey_5_1_1.crx"
+    },
+    {
      "name": "Windows不欢迎你.zip"
     },
     {
@@ -971,16 +1012,13 @@
      "name": "兄弟的故事.pptx"
     },
     {
-     "name": "标签编辑器.html"
+     "name": "新宿决战 - 强制解锁宿傩与夏油杰.txt"
     },
     {
      "name": "椰羊成就.uiafext.20260409130021.json"
     },
     {
      "name": "皇帝的新装.zip"
-    },
-    {
-     "name": "随机字符串生成器.html"
     }
    ]
   },
@@ -1015,7 +1053,7 @@
        "name": "A rainy dancer 2021 - r-906、初音ミク.jpg"
       },
       {
-       "name": "AboutTheUniverse - SOTUIMIssionary.jpg"
+       "name": "About The Universe - SOTUI & Missionary.jpg"
       },
       {
        "name": "AbsoluTe disoRdeR - Aiss & rN & takehirotei & Riya.jpg"
@@ -1033,7 +1071,7 @@
        "name": "Altale - 削除.jpg"
       },
       {
-       "name": "Ametrine.jpg"
+       "name": "Ametrine - GRYSCL & MIssionary.jpg"
       },
       {
        "name": "Another Me - D_AAN.jpg"
@@ -1108,6 +1146,12 @@
        "name": "Dance with Silence - かめりあ.jpg"
       },
       {
+       "name": "Daydream - INFiNite.Abyss.jpg"
+      },
+      {
+       "name": "Day×dream - z².jpg"
+      },
+      {
        "name": "dB doll - YUE.STEVEN uen.jpg"
       },
       {
@@ -1117,13 +1161,16 @@
        "name": "DESTRUCTION 3,2,1 - Normal1zer vs. BrokenNerdz.jpg"
       },
       {
-       "name": "Desultory Signals.jpg"
+       "name": "Desultory Signals - technoplanet.jpg"
       },
       {
        "name": "Diamond Eyes - SYNTHETIC.jpg"
       },
       {
        "name": "Distorted Fate - Sakuzyo.jpg"
+      },
+      {
+       "name": "Divided Sky - Feint.jpg"
       },
       {
        "name": "DK_MANDDONA - BREee.jpg"
@@ -1133,6 +1180,9 @@
       },
       {
        "name": "Détour - Snail's house.jpg"
+      },
+      {
+       "name": "Eggdrasil - Aoi.jpg"
       },
       {
        "name": "enchanted love - linear ring.jpg"
@@ -1174,7 +1224,7 @@
        "name": "iL-Artifact - Link0.jpg"
       },
       {
-       "name": "Implexrough - Silentroommommy.jpg"
+       "name": "Implexrough - Silentroom × mommy.jpg"
       },
       {
        "name": "IN - Zris.jpg"
@@ -1237,7 +1287,7 @@
        "name": "MEGALOVANIA - Toby Fox.jpg"
       },
       {
-       "name": "Message.jpg"
+       "name": "Message - くるぶっこちゃん.jpg"
       },
       {
        "name": "Miracle Forest (VIP Mix) - Rinth_live.jpg"
@@ -1273,7 +1323,7 @@
        "name": "Pentiment - Nothing But Requiem、Museo.jpg"
       },
       {
-       "name": "Petrichor.jpg"
+       "name": "Petrichor - void (Mournfinale).jpg"
       },
       {
        "name": "Plastic Heart - Abel & Palami.jpg"
@@ -1322,6 +1372,9 @@
       },
       {
        "name": "S.A.T.E.L.L.I.T.E. - かめりあ.jpg"
+      },
+      {
+       "name": "Seaside Steps - Orangestar.jpg"
       },
       {
        "name": "Singularity at 2.64e+6 BPM - Kobaryo.jpg"
@@ -1387,7 +1440,7 @@
        "name": "Wellerman - Nathan Evans.jpg"
       },
       {
-       "name": "What do you want more than a Happy ending？.jpg"
+       "name": "What do you want more than a Happy ending？ - Apo11o”HALO”program ft. 安月名 莉子×大濑良 あい.jpg"
       },
       {
        "name": "White Magic - Snail's House.jpg"
@@ -1450,7 +1503,7 @@
        "name": "ストレイソウル・アラウンド - みーに.jpg"
       },
       {
-       "name": "ハテ.jpg"
+       "name": "ハテ - rN  Frums.jpg"
       },
       {
        "name": "ブレインロット - 東京真中、重音テト.jpg"
@@ -1645,6 +1698,9 @@
        "name": "星拂云锦 feat. koi - S9ryne.jpg"
       },
       {
+       "name": "星炬不熄 - 鸣潮先约电台、飞行雪绒.jpg"
+      },
+      {
        "name": "星穹铁道 Star Rail - HOYO-MiX.jpg"
       },
       {
@@ -1675,6 +1731,9 @@
        "name": "月光的赞美诗 Moonlight's Serene Benediction - HOYO-MiX.jpg"
       },
       {
+       "name": "月声尽，心灯明 - 鸣潮先约电台、jixwang、TLK天翔、陈乐一、Cassie Wei、庞雪倩.jpg"
+      },
+      {
        "name": "月詠に鳴る - Feryquitous feat. 藍月なくる.jpg"
       },
       {
@@ -1691,6 +1750,9 @@
       },
       {
        "name": "核心共振 - 烈风.jpg"
+      },
+      {
+       "name": "梦回还 - 呦猫UNEKO.jpg"
       },
       {
        "name": "棉宇宙漫游 - 稳小棉official.jpg"
@@ -1792,6 +1854,9 @@
        "name": "辞九门回忆 - 邓寓君(等什么君).jpg"
       },
       {
+       "name": "远航星的告别 - 鸣潮先约电台、jixwang、Tarokiki、Emi Evans.jpg"
+      },
+      {
        "name": "速通满级攻略 - Hanser.jpg"
       },
       {
@@ -1860,6 +1925,12 @@
        "name": "Catchy ! - r-906、ci flower.lrc"
       },
       {
+       "name": "Day×dream - z².lrc"
+      },
+      {
+       "name": "Divided Sky - Feint.lrc"
+      },
+      {
        "name": "GOODRAGE - EBIMAYO.lrc"
       },
       {
@@ -1870,9 +1941,6 @@
       },
       {
        "name": "JUMPIN’ OVER ! - r-906、初音ミク.lrc"
-      },
-      {
-       "name": "Leave All Behind - rider.lrc"
       },
       {
        "name": "Life Goes On - Oliver Tree.lrc"
@@ -2031,10 +2099,19 @@
        "name": "昔涟 - 张韶涵、HOYO-MiX.lrc"
       },
       {
+       "name": "星炬不熄 - 鸣潮先约电台、飞行雪绒.lrc"
+      },
+      {
        "name": "春日游 - 泠鸢yousa、Hiiro、折原露露、真白花音.lrc"
       },
       {
+       "name": "月声尽，心灯明 - 鸣潮先约电台、jixwang、TLK天翔、陈乐一、Cassie Wei、庞雪倩.lrc"
+      },
+      {
        "name": "未行之路 The Road Not Taken - HOYO-MiX、Aimer.lrc"
+      },
+      {
+       "name": "梦回还 - 呦猫UNEKO.lrc"
       },
       {
        "name": "水龙吟 Samudrartha - HOYO-MiX、优素Yusuf.lrc"
@@ -2085,6 +2162,9 @@
        "name": "轻涟 La vaguelette - HOYO-MiX.lrc"
       },
       {
+       "name": "远航星的告别 - 鸣潮先约电台、jixwang、Tarokiki、Emi Evans.lrc"
+      },
+      {
        "name": "野火 Wildfire - HOYO-MiX、Jonathan Steingard.lrc"
       },
       {
@@ -2117,13 +2197,13 @@
      "name": "3：30PM-しゃろう.mp3"
     },
     {
+     "name": "4H - z².mp3"
+    },
+    {
      "name": "70 Minutes Fighters - かたぎり.mp3"
     },
     {
      "name": "996 - 李化禹.mp3"
-    },
-    {
-     "name": "^_^.zip"
     },
     {
      "name": "A rainy dancer 2021 - r-906、初音ミク.mp3"
@@ -2210,6 +2290,9 @@
      "name": "Colorful Days♪ - P4koo feat. つゆり花鈴.mp3"
     },
     {
+     "name": "Connect the World（あのね） - Nanatsukaze（ナナツカゼ）.mp3"
+    },
+    {
      "name": "Crave Wave - LandRoot.mp3"
     },
     {
@@ -2223,6 +2306,12 @@
     },
     {
      "name": "Dance with Silence - かめりあ.mp3"
+    },
+    {
+     "name": "Daydream - INFiNite.Abyss.mp3"
+    },
+    {
+     "name": "Day×dream - z².mp3"
     },
     {
      "name": "dB doll - YUE.STEVEN uen.mp3"
@@ -2243,6 +2332,9 @@
      "name": "Distorted Fate - Sakuzyo.mp3"
     },
     {
+     "name": "Divided Sky - Feint.mp3"
+    },
+    {
      "name": "DK_MANDDONA - BREee.mp3"
     },
     {
@@ -2250,6 +2342,9 @@
     },
     {
      "name": "Détour - Snail's house.mp3"
+    },
+    {
+     "name": "Eggdrasil - Aoi.mp3"
     },
     {
      "name": "enchanted love - linear ring.mp3"
@@ -2268,6 +2363,9 @@
     },
     {
      "name": "Frozen Heart - A-39、沙包P.mp3"
+    },
+    {
+     "name": "Future Star - idoo.mp3"
     },
     {
      "name": "GOODRAGE - EBIMAYO.mp3"
@@ -2301,6 +2399,9 @@
     },
     {
      "name": "Inazuma 稻妻 - HOYO-MiX、陈致逸.mp3"
+    },
+    {
+     "name": "Infinite - Valence.mp3"
     },
     {
      "name": "INFiNiTE ENERZY -Overdoze- - Reku Mochizuki.mp3"
@@ -2435,9 +2536,6 @@
      "name": "Rough Days - RJ Pasin.mp3"
     },
     {
-     "name": "Rrhar'il - Team Grimoire.lrc"
-    },
-    {
      "name": "Rrhar'il - Team Grimoire.mp3"
     },
     {
@@ -2445,6 +2543,9 @@
     },
     {
      "name": "S.A.T.E.L.L.I.T.E. - かめりあ.mp3"
+    },
+    {
+     "name": "Seaside Steps - Orangestar.mp3"
     },
     {
      "name": "Singularity at 2.64e+6 BPM - Kobaryo.mp3"
@@ -2474,6 +2575,9 @@
      "name": "Sun - Steerner、Martell.mp3"
     },
     {
+     "name": "Swift - Synthion.mp3"
+    },
+    {
      "name": "Sync Wind (Snail's House Remix) - Srav3R.mp3"
     },
     {
@@ -2496,6 +2600,9 @@
     },
     {
      "name": "Umikaze Moment - わかどり&saaa.mp3"
+    },
+    {
+     "name": "Usagi Flap - Nor.mp3"
     },
     {
      "name": "valor​​starcross - Wyvren、Lundy.mp3"
@@ -2726,6 +2833,9 @@
      "name": "彁 - LeaF.mp3"
     },
     {
+     "name": "归零 - 魔鬼花园.mp3"
+    },
+    {
      "name": "彼方へ、名もなき海辺より (Phigros ver.) - 打打だいず、月乃.mp3"
     },
     {
@@ -2742,6 +2852,9 @@
     },
     {
      "name": "我不曾忘记 - 花玲、张安琪、沐霏.mp3"
+    },
+    {
+     "name": "我的悲伤是水做的 - ChiliChill、洛天依.mp3"
     },
     {
      "name": "拂晓 Proi Proi - HOYO-MiX、NIDA.mp3"
@@ -2769,6 +2882,9 @@
     },
     {
      "name": "星拂云锦 feat. koi - S9ryne.mp3"
+    },
+    {
+     "name": "星炬不熄 - 鸣潮先约电台、飞行雪绒.mp3"
     },
     {
      "name": "星穹铁道 Star Rail - HOYO-MiX.mp3"
@@ -2801,6 +2917,9 @@
      "name": "月光的赞美诗 Moonlight's Serene Benediction - HOYO-MiX.mp3"
     },
     {
+     "name": "月声尽，心灯明 - 鸣潮先约电台、jixwang、TLK天翔、陈乐一、Cassie Wei、庞雪倩.mp3"
+    },
+    {
      "name": "月詠に鳴る - Feryquitous feat. 藍月なくる.mp3"
     },
     {
@@ -2816,16 +2935,19 @@
      "name": "未行之路 The Road Not Taken - HOYO-MiX、Aimer.mp3"
     },
     {
+     "name": "村人S - z².mp3"
+    },
+    {
      "name": "核心共振 - 烈风.mp3"
+    },
+    {
+     "name": "梦回还 - 呦猫UNEKO.mp3"
     },
     {
      "name": "棉宇宙漫游 - 稳小棉official.mp3"
     },
     {
      "name": "水龙吟 Samudrartha - HOYO-MiX、优素Yusuf.mp3"
-    },
-    {
-     "name": "海露欢游 Romari Time! - HOYO-MiX.lrc"
     },
     {
      "name": "海露欢游 Romari Time! - HOYO-MiX.mp3"
@@ -2879,9 +3001,6 @@
      "name": "神のまにまに - 初音ミク&鏡音リン&GUMI.mp3"
     },
     {
-     "name": "神女劈观·唤情 Devastation and Redemption - HOYO-MiX.lrc"
-    },
-    {
      "name": "神女劈观·唤情 Devastation and Redemption - HOYO-MiX.mp3"
     },
     {
@@ -2889,9 +3008,6 @@
     },
     {
      "name": "笼中遗事 Inside the Cage - HOYO-MiX.mp3"
-    },
-    {
-     "name": "纳塔 Natlan - HOYO-MiX.lrc"
     },
     {
      "name": "纳塔 Natlan - HOYO-MiX.mp3"
@@ -2930,6 +3046,9 @@
      "name": "辞九门回忆 - 邓寓君(等什么君).mp3"
     },
     {
+     "name": "远航星的告别 - 鸣潮先约电台、jixwang、Tarokiki、Emi Evans.mp3"
+    },
+    {
      "name": "速通满级攻略 - Hanser.mp3"
     },
     {
@@ -2940,6 +3059,9 @@
     },
     {
      "name": "野马尘埃 Floating Mist - 阿兰、HOYO-MiX.mp3"
+    },
+    {
+     "name": "鎏嘉码头 - 柏瞳.mp3"
     },
     {
      "name": "问神 - 哈米伦的弄笛者.mp3"
@@ -5138,6 +5260,9 @@
         },
         {
          "name": "api.luosu.top.webp"
+        },
+        {
+         "name": "Brainfuck.webp"
         },
         {
          "name": "FreeConvert.ico"

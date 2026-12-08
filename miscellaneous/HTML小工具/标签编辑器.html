@@ -83,6 +83,33 @@
   .rename-option { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); cursor: pointer; }
   .rename-option input { accent-color: var(--accent); width: 15px; height: 15px; }
 
+  /* ===== 可选：标签克隆（折叠面板） ===== */
+  .clone-toggle { margin-top: 14px; }
+  #cloneToggleBtn {
+    background: transparent; border: 1px dashed var(--border); color: var(--muted);
+    padding: 10px 14px; border-radius: 10px; font-size: 13px; width: 100%;
+  }
+  #cloneToggleBtn:hover { color: var(--text); border-color: var(--accent); }
+  #cloneToggleBtn .chev { display: inline-block; margin-right: 6px; transition: transform .2s; }
+  #cloneToggleBtn[aria-expanded="true"] .chev { transform: rotate(90deg); }
+  #cloneToggleBtn .loaded-dot {
+    display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--ok); margin-left: 8px; vertical-align: middle;
+  }
+  .source-panel { margin-top: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px 18px; }
+  .source-head { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; color: var(--muted); line-height: 1.7; }
+  .source-head b { color: var(--text); }
+  .source-drop { margin-top: 12px; border: 1.5px dashed var(--border); border-radius: 12px; padding: 18px; cursor: pointer; transition: border-color .2s, background .2s; }
+  .source-drop:hover, .source-drop.dragover { border-color: var(--accent); background: #23262e; }
+  .source-empty { color: var(--muted); font-size: 13px; text-align: center; }
+  .source-info { display: flex; gap: 14px; align-items: center; }
+  .source-info img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); }
+  .source-info .source-text { flex: 1; min-width: 0; }
+  #sourceTitle { font-weight: 600; word-break: break-all; }
+  #sourceMeta { color: var(--muted); font-size: 13px; margin-top: 4px; word-break: break-all; }
+  .source-info .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .source-info button { padding: 8px 12px; white-space: nowrap; }
+
   button {
     font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--border);
     background: var(--card-2); color: var(--text); padding: 10px 14px; transition: filter .15s, background .15s;
@@ -125,7 +152,7 @@
     </p>
   </header>
 
-  <!-- ===== 拖放选区 ===== -->
+  <!-- ===== 目标歌曲 B 选区 ===== -->
   <section id="dropzone">
     <div class="icon">♫</div>
     <h2>点击选择歌曲，或将音频文件拖到此处</h2>
@@ -135,6 +162,34 @@
       <button type="button" id="loadAudioUrl">解析</button>
     </div>
     <input type="file" id="fileInput" accept="audio/*,.mp3,.flac,.m4a,.ogg,.wav">
+  </section>
+
+  <!-- ===== 可选：标签克隆（默认折叠，点击展开） ===== -->
+  <div class="clone-toggle">
+    <button type="button" id="cloneToggleBtn" aria-expanded="false">
+      <span class="chev">▸</span>从其他歌曲克隆标签（可选）<span class="loaded-dot" id="cloneLoadedDot" hidden></span>
+    </button>
+  </div>
+  <section class="source-panel" id="sourcePanel" hidden>
+    <div class="source-head">
+      <span class="badge">克隆源</span>
+      <span>这里放置<b>被提取标签的源 MP3</b>：从这首歌读取标题、歌手、专辑、封面等标签，克隆到上方加载的目标歌曲；源文件本身不会被修改。</span>
+    </div>
+    <div class="source-drop" id="sourceDrop">
+      <div class="source-empty" id="sourceEmpty">点击选择 / 拖入提供标签的源 MP3</div>
+      <div class="source-info" id="sourceInfo" hidden>
+        <img id="sourceCover" alt="源 MP3 封面" hidden>
+        <div class="source-text">
+          <div id="sourceTitle">—</div>
+          <div id="sourceMeta">—</div>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="copySourceBtn">克隆标签到目标歌曲</button>
+          <button type="button" id="clearSourceBtn" class="ghost-danger">清除</button>
+        </div>
+      </div>
+    </div>
+    <input type="file" id="sourceInput" accept="audio/*,.mp3,.flac,.m4a,.ogg,.wav" hidden>
   </section>
 
   <!-- ===== 编辑区 ===== -->
@@ -221,6 +276,7 @@
 
     <div class="toolbar">
       <button type="button" class="primary" id="exportBtn">导出修改后的 MP3</button>
+      <button type="button" id="exportJsonBtn">导出标签 JSON</button>
       <label class="rename-option">
         <input type="checkbox" id="autoRename" checked>
         文件名自动命名为《标题 - 歌手》
@@ -230,6 +286,7 @@
     <div id="status"></div>
     <p class="hint">
       说明：导出时会用上方填写的字段重建 ID3 标签；留空的字段不会写入。封面支持 JPG / PNG / GIF / WebP / BMP，可本地选择、直接拖入封面区，或粘贴图片链接拉取。
+      展开「从其他歌曲克隆标签」可加载提供标签的源 MP3，一键把其全部标签（含封面）克隆到目标歌曲；「导出标签 JSON」可把当前标签与封面备份为 JSON 文件。
       勾选「文件名自动命名」后，导出文件将按《标题 - 歌手》命名。链接抓取受浏览器跨域（CORS）限制，若失败请先把文件下载到本地再拖入；导出文件为浏览器本地生成，建议导出后在播放器中核对标签与封面。
     </p>
   </section>
@@ -341,8 +398,7 @@ return a}},{key:"addTagReader",value:function(b){u.push(b);return a}},{key:"remo
 {},[15])(15)});
 </script>
 
-<script>
-(function () {
+<script>(function () {
   'use strict';
 
   // ---------- DOM ----------
@@ -360,6 +416,16 @@ return a}},{key:"addTagReader",value:function(b){u.push(b);return a}},{key:"remo
   const autoRename = $('autoRename');
   const player = $('player');
   const statusEl = $('status');
+  const sourcePanel = $('sourcePanel');
+  const cloneToggleBtn = $('cloneToggleBtn');
+  const cloneLoadedDot = $('cloneLoadedDot');
+  const sourceDrop = $('sourceDrop');
+  const sourceInput = $('sourceInput');
+  const sourceInfo = $('sourceInfo');
+  const sourceEmpty = $('sourceEmpty');
+  const sourceCover = $('sourceCover');
+  const sourceTitle = $('sourceTitle');
+  const sourceMeta = $('sourceMeta');
 
   const fields = {
     title: $('fTitle'),
@@ -377,9 +443,12 @@ return a}},{key:"addTagReader",value:function(b){u.push(b);return a}},{key:"remo
 
   // ---------- 状态 ----------
   const state = {
-    file: null,
-    coverBuffer: null,   // ArrayBuffer，用于写入 APIC 帧
-    previewUrl: null     // 原文件试听 ObjectURL
+    file: null,          // 目标歌曲 B 的 File 对象
+    coverBuffer: null,   // ArrayBuffer，用于写入 APIC 帧 / JSON 导出
+    coverMime: null,
+    coverDataUri: null,
+    previewUrl: null,    // 原文件试听 ObjectURL
+    source: null         // 克隆源 MP3 的标签快照
   };
 
   // ---------- 工具 ----------
@@ -405,6 +474,28 @@ return a}},{key:"addTagReader",value:function(b){u.push(b);return a}},{key:"remo
     return 'data:' + (format || 'image/jpeg') + ';base64,' + btoa(bin);
   }
 
+  function arrayBufferToBase64(buf) {
+    const u = new Uint8Array(buf);
+    const chunk = 0x8000;
+    let bin = '';
+    for (let i = 0; i < u.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, u.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  // 按图片魔数嗅探 MIME 类型
+  function sniffMime(buf) {
+    if (!buf || buf.byteLength < 4) return null;
+    const u = new Uint8Array(buf);
+    if (u[0] === 255 && u[1] === 216 && u[2] === 255) return 'image/jpeg';
+    if (u[0] === 137 && u[1] === 80 && u[2] === 78 && u[3] === 71) return 'image/png';
+    if (u[0] === 71 && u[1] === 73 && u[2] === 70) return 'image/gif';
+    if (u[8] === 87 && u[9] === 69 && u[10] === 66 && u[11] === 80) return 'image/webp';
+    if (u[0] === 66 && u[1] === 77) return 'image/bmp';
+    return null;
+  }
+
   function extractLyrics(raw) {
     if (!raw) return '';
     if (typeof raw === 'string') return raw;
@@ -424,11 +515,8 @@ return a}},{key:"addTagReader",value:function(b){u.push(b);return a}},{key:"remo
   // 文件名清洗：非法字符尽量替换为全角等价字符，而不是一律抹成空格
   function sanitizeName(name) {
     let s = (name || '')
-      // 控制字符（ASCII 0–31 及 DEL）直接删除
       .replace(/[\x00-\x1f\x7f]/g, '')
-      // 路径分隔符多为多人名连接符，两侧空格一并去掉，改用中文顿号
       .replace(/\s*[\\/]\s*/g, '、')
-      // 半角标点 → 全角等价字符（均为各系统合法文件名字符）
       .replace(/\s*:\s*/g, '：')
       .replace(/\?/g, '？')
       .replace(/\*/g, '＊')
@@ -436,16 +524,106 @@ return a}},{key:"addTagReader",value:function(b){u.push(b);return a}},{key:"remo
       .replace(/</g, '＜')
       .replace(/>/g, '＞')
       .replace(/\|/g, '｜');
-    // 压缩连续空白，去除首尾空格；去掉结尾的空格与点号（Windows 会自动截掉）
     s = s.replace(/\s+/g, ' ').trim().replace(/[.\s]+$/g, '');
-    // Windows 保留设备名（CON / PRN / AUX / NUL / COM1~9 / LPT1~9）加前缀避免冲突
     if (/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\..*)?$/i.test(s)) s = '_' + s;
-    // 超长截断，预留 .mp3 后缀空间
     if (s.length > 200) s = s.slice(0, 200).trim().replace(/[.\s]+$/g, '');
     return s || 'untitled';
   }
 
-  // ---------- 读取标签 ----------
+  // ---------- 标签快照 ----------
+  function buildEmptySnapshot(file) {
+    return {
+      fileName: file ? file.name : '',
+      fileSize: file ? file.size : 0,
+      title: file ? file.name.replace(/\.[^.]+$/, '') : '',
+      artist: '', albumArtist: '', album: '', year: '', genre: '',
+      trackNo: '', trackCount: '', discNo: '', discCount: '', lyrics: '',
+      coverBuffer: null, coverMime: null, coverDataUri: null
+    };
+  }
+
+  function buildSnapshotFromTag(tag, file) {
+    const t = (tag && tag.tags) || {};
+    const tr = splitPair(t.track);
+    const ds = splitPair(t.disk);
+    const snap = {
+      fileName: file.name,
+      fileSize: file.size,
+      title: t.title || '',
+      artist: t.artist || '',
+      albumArtist: t.albumartist || t.band || (t.TPE2 && t.TPE2.data) || '',
+      album: t.album || '',
+      year: t.year || (t.TDRC && t.TDRC.data) || (t.TYER && t.TYER.data) || '',
+      genre: (typeof t.genre === 'object' && t.genre) ? (t.genre.name || '') : (t.genre || ''),
+      trackNo: tr[0], trackCount: tr[1],
+      discNo: ds[0], discCount: ds[1],
+      lyrics: extractLyrics(t.lyrics),
+      coverBuffer: null, coverMime: null, coverDataUri: null
+    };
+    if (t.picture && t.picture.data && t.picture.data.length) {
+      try {
+        const bytes = Uint8Array.from(t.picture.data);
+        snap.coverBuffer = bytes.buffer;
+        snap.coverMime = t.picture.format || sniffMime(snap.coverBuffer);
+        snap.coverDataUri = bytesToDataUri(snap.coverMime, t.picture.data);
+      } catch (e) { /* 封面解析失败则忽略 */ }
+    }
+    return snap;
+  }
+
+  function readAudioFile(file, cb) {
+    jsmediatags.read(file, {
+      onSuccess: function (tag) { cb(buildSnapshotFromTag(tag, file), null); },
+      onError: function (err) { cb(buildEmptySnapshot(file), err); }
+    });
+  }
+
+  function collectFormSnapshot() {
+    return {
+      title: fields.title.value.trim(),
+      artist: fields.artist.value.trim(),
+      albumArtist: fields.albumArtist.value.trim(),
+      album: fields.album.value.trim(),
+      year: fields.year.value.trim(),
+      genre: fields.genre.value.trim(),
+      trackNo: fields.trackNo.value.trim(),
+      trackCount: fields.trackCount.value.trim(),
+      discNo: fields.discNo.value.trim(),
+      discCount: fields.discCount.value.trim(),
+      lyrics: fields.lyrics.value,
+      coverBuffer: state.coverBuffer,
+      coverMime: state.coverMime,
+      coverDataUri: state.coverDataUri
+    };
+  }
+
+  function applySnapshotToForm(snap) {
+    if (!snap) return;
+    fields.title.value = snap.title || '';
+    fields.artist.value = snap.artist || '';
+    fields.albumArtist.value = snap.albumArtist || '';
+    fields.album.value = snap.album || '';
+    fields.year.value = snap.year || '';
+    fields.genre.value = snap.genre || '';
+    fields.trackNo.value = snap.trackNo || '';
+    fields.trackCount.value = snap.trackCount || '';
+    fields.discNo.value = snap.discNo || '';
+    fields.discCount.value = snap.discCount || '';
+    fields.lyrics.value = snap.lyrics || '';
+
+    state.coverBuffer = snap.coverBuffer || null;
+    state.coverMime = snap.coverMime || null;
+    state.coverDataUri = snap.coverDataUri || null;
+    if (state.coverBuffer) {
+      if (state.coverDataUri) coverPreview.src = state.coverDataUri;
+      coverPreview.hidden = false;
+      coverEmpty.hidden = true;
+    } else {
+      showNoCover();
+    }
+  }
+
+  // ---------- 目标歌曲 B 读取 ----------
   function loadFile(file) {
     if (!file) return;
     if (typeof jsmediatags === 'undefined') {
@@ -466,55 +644,18 @@ return a}},{key:"addTagReader",value:function(b){u.push(b);return a}},{key:"remo
       warn.hidden = true;
     }
 
-    // 试听地址
     if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
     state.previewUrl = URL.createObjectURL(file);
     player.src = state.previewUrl;
     player.hidden = false;
 
-    jsmediatags.read(file, {
-      onSuccess: function (tag) {
-        const t = (tag && tag.tags) || {};
-        fields.title.value = t.title || '';
-        fields.artist.value = t.artist || '';
-        fields.album.value = t.album || '';
-        fields.albumArtist.value = t.albumartist || t.band || (t.TPE2 && t.TPE2.data) || '';
-        fields.year.value = t.year || (t.TDRC && t.TDRC.data) || (t.TYER && t.TYER.data) || '';
-        fields.genre.value = (typeof t.genre === 'object' && t.genre) ? (t.genre.name || '') : (t.genre || '');
-        const tr = splitPair(t.track);
-        const ds = splitPair(t.disk);
-        fields.trackNo.value = tr[0];
-        fields.trackCount.value = tr[1];
-        fields.discNo.value = ds[0];
-        fields.discCount.value = ds[1];
-        fields.lyrics.value = extractLyrics(t.lyrics);
-
-        // 封面
-        state.coverBuffer = null;
-        if (t.picture && t.picture.data && t.picture.data.length) {
-          try {
-            const dataUri = bytesToDataUri(t.picture.format, t.picture.data);
-            coverPreview.src = dataUri;
-            coverPreview.hidden = false;
-            coverEmpty.hidden = true;
-            // 保留原始封面字节用于写回
-            state.coverBuffer = Uint8Array.from(t.picture.data).buffer;
-          } catch (e) {
-            showNoCover();
-          }
-        } else {
-          showNoCover();
-        }
-
-        editor.style.display = 'block';
-        setStatus('读取完成，可在下方编辑标签后导出。', 'ok');
-      },
-      onError: function (err) {
-        // 读取失败也进入编辑界面，允许手动填写
-        fields.title.value = file.name.replace(/\.[^.]+$/, '');
-        showNoCover();
-        editor.style.display = 'block';
+    readAudioFile(file, function (snap, err) {
+      applySnapshotToForm(snap);
+      editor.style.display = 'block';
+      if (err) {
         setStatus('未读取到已有标签（' + (err && err.type ? err.type : '未知错误') + '），可手动填写后导出。', 'err');
+      } else {
+        setStatus('读取完成，可在下方编辑标签后导出。', 'ok');
       }
     });
   }
@@ -530,8 +671,10 @@ return a}},{key:"addTagReader",value:function(b){u.push(b);return a}},{key:"remo
     return /^image\//.test(file.type || '') || /\.(jpe?g|png|gif|webp|bmp|ico)$/i.test(file.name || '');
   }
 
-  function applyCover(buf, previewSrc) {
+  function applyCover(buf, previewSrc, mime) {
     state.coverBuffer = buf;
+    state.coverMime = mime || sniffMime(buf);
+    state.coverDataUri = null;
     if (previewSrc) coverPreview.src = previewSrc;
     coverPreview.hidden = false;
     coverEmpty.hidden = true;
@@ -544,7 +687,7 @@ return a}},{key:"addTagReader",value:function(b){u.push(b);return a}},{key:"remo
       return;
     }
     file.arrayBuffer().then(function (buf) {
-      applyCover(buf, URL.createObjectURL(file));
+      applyCover(buf, URL.createObjectURL(file), file.type || undefined);
       setStatus('已选择新封面，导出时将写入歌曲标签。', 'ok');
     }).catch(function () {
       setStatus('封面图片读取失败。', 'err');
@@ -564,7 +707,7 @@ return a}},{key:"addTagReader",value:function(b){u.push(b);return a}},{key:"remo
       }
       return blob.arrayBuffer().then(function (buf) { return { buf: buf, blob: blob }; });
     }).then(function (res) {
-      applyCover(res.buf, URL.createObjectURL(res.blob));
+      applyCover(res.buf, URL.createObjectURL(res.blob), res.blob.type || undefined);
       setStatus('已从链接加载封面，导出时将写入歌曲标签。', 'ok');
     }).catch(function (err) {
       setStatus('封面加载失败：' + (err && err.message ? err.message : '网络或跨域限制') + '。可将图片另存后拖入封面区。', 'err');
@@ -583,7 +726,6 @@ return a}},{key:"addTagReader",value:function(b){u.push(b);return a}},{key:"remo
     if (e.key === 'Enter') loadCoverFromUrl();
   });
 
-  // 封面拖放
   ['dragover', 'dragenter'].forEach(function (ev) {
     coverCard.addEventListener(ev, function (e) {
       e.preventDefault();
@@ -603,20 +745,21 @@ return a}},{key:"addTagReader",value:function(b){u.push(b);return a}},{key:"remo
 
   $('removeCover').addEventListener('click', function () {
     state.coverBuffer = null;
+    state.coverMime = null;
+    state.coverDataUri = null;
     coverInput.value = '';
     coverUrlInput.value = '';
     showNoCover();
     setStatus('已标记移除封面，导出后的文件将不含封面图。');
   });
 
-  // ---------- 选文件 / 拖放 ----------
+  // ---------- 目标文件：选择 / 拖放 / 直链 ----------
   dropzone.addEventListener('click', function () { fileInput.click(); });
   $('audioUrlRow').addEventListener('click', function (e) { e.stopPropagation(); });
   fileInput.addEventListener('change', function () {
     loadFile(fileInput.files && fileInput.files[0]);
   });
 
-  // ---------- 音频直链解析 ----------
   function loadAudioFromUrl() {
     const url = audioUrlInput.value.trim();
     if (!url) { setStatus('请先粘贴音频文件直链。', 'err'); return; }
@@ -656,7 +799,90 @@ return a}},{key:"addTagReader",value:function(b){u.push(b);return a}},{key:"remo
     loadFile(f);
   });
 
-  // ---------- 导出 ----------
+  // ---------- 标签克隆：折叠面板 / 加载 / 复制 / 清除 ----------
+  cloneToggleBtn.addEventListener('click', function () {
+    const expanded = sourcePanel.hidden;
+    sourcePanel.hidden = !expanded;
+    cloneToggleBtn.setAttribute('aria-expanded', String(expanded));
+    if (expanded) sourcePanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+
+  function renderSource() {
+    const s = state.source;
+    cloneLoadedDot.hidden = !s;
+    if (!s) {
+      sourceInfo.hidden = true;
+      sourceEmpty.hidden = false;
+      return;
+    }
+    sourceEmpty.hidden = true;
+    sourceInfo.hidden = false;
+    sourceTitle.textContent = s.title || s.fileName;
+    sourceMeta.textContent = [s.artist, s.album].filter(Boolean).join(' - ') || '—';
+    if (s.coverDataUri) {
+      sourceCover.src = s.coverDataUri;
+      sourceCover.hidden = false;
+    } else {
+      sourceCover.removeAttribute('src');
+      sourceCover.hidden = true;
+    }
+  }
+
+  function loadSourceFile(file) {
+    if (!file) return;
+    if (typeof jsmediatags === 'undefined') {
+      setStatus('标签读取库未加载成功。', 'err');
+      return;
+    }
+    setStatus('正在读取克隆源 MP3…');
+    readAudioFile(file, function (snap, err) {
+      state.source = snap;
+      renderSource();
+      if (err) setStatus('克隆源未读取到标签，仍可复制已有信息。', 'err');
+      else setStatus('已加载克隆源，点击「克隆标签到目标歌曲」完成复制。', 'ok');
+    });
+  }
+
+  sourceDrop.addEventListener('click', function () { sourceInput.click(); });
+  sourceInput.addEventListener('change', function () {
+    loadSourceFile(sourceInput.files && sourceInput.files[0]);
+  });
+
+  ['dragover', 'dragenter'].forEach(function (ev) {
+    sourceDrop.addEventListener(ev, function (e) {
+      e.preventDefault();
+      sourceDrop.classList.add('dragover');
+    });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    sourceDrop.addEventListener(ev, function (e) {
+      e.preventDefault();
+      sourceDrop.classList.remove('dragover');
+    });
+  });
+  sourceDrop.addEventListener('drop', function (e) {
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    loadSourceFile(f);
+  });
+
+  $('copySourceBtn').addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (!state.source) { setStatus('请先加载提供标签的克隆源 MP3。', 'err'); return; }
+    applySnapshotToForm(state.source);
+    editor.style.display = 'block';
+    editor.scrollIntoView({ behavior: 'smooth' });
+    setStatus('已把克隆源的标签（含封面）复制到目标歌曲，可继续微调后导出。', 'ok');
+  });
+
+  $('clearSourceBtn').addEventListener('click', function (e) {
+    e.stopPropagation();
+    state.source = null;
+    sourceInput.value = '';
+    renderSource();
+    setStatus('已清除克隆源。');
+  });
+
+  // ---------- 导出 MP3 ----------
   $('exportBtn').addEventListener('click', function () {
     if (!state.file) return;
     if (typeof ID3Writer === 'undefined') {
@@ -672,28 +898,21 @@ return a}},{key:"addTagReader",value:function(b){u.push(b);return a}},{key:"remo
     setStatus('正在写入标签…');
     state.file.arrayBuffer().then(function (buf) {
       const writer = new ID3Writer(buf);
+      const snap = collectFormSnapshot();
 
-      const title = fields.title.value.trim();
-      const artist = fields.artist.value.trim();
-      const album = fields.album.value.trim();
-      const albumArtist = fields.albumArtist.value.trim();
-      const year = fields.year.value.trim();
-      const genre = fields.genre.value.trim();
-      const trck = [fields.trackNo.value.trim(), fields.trackCount.value.trim()].filter(Boolean).join('/');
-      const tpos = [fields.discNo.value.trim(), fields.discCount.value.trim()].filter(Boolean).join('/');
-      const lyrics = fields.lyrics.value;
-
-      if (title) writer.setFrame('TIT2', title);
-      if (artist) writer.setFrame('TPE1', [artist]);
-      if (album) writer.setFrame('TALB', album);
-      if (albumArtist) writer.setFrame('TPE2', albumArtist);
-      if (year) { const y = parseInt(year, 10); if (!isNaN(y) && y) writer.setFrame('TYER', y); }
-      if (genre) writer.setFrame('TCON', [genre]);
+      if (snap.title) writer.setFrame('TIT2', snap.title);
+      if (snap.artist) writer.setFrame('TPE1', [snap.artist]);
+      if (snap.album) writer.setFrame('TALB', snap.album);
+      if (snap.albumArtist) writer.setFrame('TPE2', snap.albumArtist);
+      if (snap.year) { const y = parseInt(snap.year, 10); if (!isNaN(y) && y) writer.setFrame('TYER', y); }
+      if (snap.genre) writer.setFrame('TCON', [snap.genre]);
+      const trck = [snap.trackNo, snap.trackCount].filter(Boolean).join('/');
+      const tpos = [snap.discNo, snap.discCount].filter(Boolean).join('/');
       if (trck) writer.setFrame('TRCK', trck);
       if (tpos) writer.setFrame('TPOS', tpos);
-      if (lyrics.trim()) writer.setFrame('USLT', { description: '', lyrics: lyrics });
-      if (state.coverBuffer) {
-        writer.setFrame('APIC', { type: 3, data: state.coverBuffer, description: '' });
+      if (snap.lyrics.trim()) writer.setFrame('USLT', { description: '', lyrics: snap.lyrics });
+      if (snap.coverBuffer) {
+        writer.setFrame('APIC', { type: 3, data: snap.coverBuffer, description: '' });
       }
 
       writer.addTag();
@@ -701,10 +920,9 @@ return a}},{key:"addTagReader",value:function(b){u.push(b);return a}},{key:"remo
 
       let base;
       if (autoRename.checked) {
-        const parts = [title, artist].filter(Boolean);
-        base = sanitizeName(parts.join(' - ') || state.file.name.replace(/\.[^.]+$/, ''));
+        base = sanitizeName([snap.title, snap.artist].filter(Boolean).join(' - ') || state.file.name.replace(/\.[^.]+$/, ''));
       } else {
-        base = sanitizeName(title || state.file.name.replace(/\.[^.]+$/, ''));
+        base = sanitizeName(snap.title || state.file.name.replace(/\.[^.]+$/, ''));
       }
       const a = document.createElement('a');
       const url = URL.createObjectURL(blob);
@@ -722,6 +940,51 @@ return a}},{key:"addTagReader",value:function(b){u.push(b);return a}},{key:"remo
     });
   });
 
+  // ---------- 导出标签 JSON ----------
+  function exportTagsJson() {
+    if (!state.file) {
+      setStatus('请先加载目标歌曲 B，再导出标签 JSON。', 'err');
+      return;
+    }
+    const snap = collectFormSnapshot();
+    const payload = {
+      title: snap.title,
+      artist: snap.artist,
+      albumArtist: snap.albumArtist,
+      album: snap.album,
+      year: snap.year,
+      genre: snap.genre,
+      track: { no: snap.trackNo, of: snap.trackCount },
+      disc: { no: snap.discNo, of: snap.discCount },
+      lyrics: snap.lyrics,
+      cover: snap.coverBuffer ? {
+        mime: snap.coverMime || sniffMime(snap.coverBuffer) || 'image/jpeg',
+        data: arrayBufferToBase64(snap.coverBuffer)
+      } : null,
+      sourceFile: state.file.name,
+      exportedAt: new Date().toISOString()
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    let base;
+    if (autoRename.checked) {
+      base = sanitizeName([snap.title, snap.artist].filter(Boolean).join(' - ') || state.file.name.replace(/\.[^.]+$/, ''));
+    } else {
+      base = sanitizeName(snap.title || state.file.name.replace(/\.[^.]+$/, ''));
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = base + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    setStatus('标签 JSON 已导出：' + a.download + '（' + formatSize(blob.size) + '）', 'ok');
+  }
+
+  $('exportJsonBtn').addEventListener('click', exportTagsJson);
+
+  // ---------- 重置 ----------
   $('resetBtn').addEventListener('click', function () {
     editor.style.display = 'none';
     dropzone.scrollIntoView({ behavior: 'smooth' });

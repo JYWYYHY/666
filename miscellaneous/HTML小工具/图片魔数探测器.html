@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>图片魔数探测器 · 拖进来就知道它是什么</title>
+<style>
+  :root{
+    --bg:#070a0f;
+    --panel:#0e141c;
+    --panel-2:#121a24;
+    --line:rgba(255,255,255,.08);
+    --line-strong:rgba(255,255,255,.16);
+    --text:#e9eff8;
+    --muted:#8593a6;
+    --accent:#5eead4;
+    --accent-2:#38bdf8;
+    --warn:#fbbf24;
+    --danger:#fb7185;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:
+      radial-gradient(900px 520px at 12% -10%, rgba(94,234,212,.10), transparent 60%),
+      radial-gradient(800px 500px at 92% 0%, rgba(56,189,248,.09), transparent 62%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;
+    line-height:1.55;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:36px 22px 70px}
+
+  /* ---------- 页头 ---------- */
+  header.top{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px}
+  .brand{display:flex;align-items:center;gap:13px}
+  .logo{
+    width:42px;height:42px;border-radius:12px;flex:none;
+    background:linear-gradient(140deg,#5eead4,#38bdf8 55%,#6366f1);
+    display:grid;place-items:center;color:#04121a;font-weight:800;font-family:var(--mono);font-size:15px;
+    box-shadow:0 8px 26px rgba(94,234,212,.28);
+  }
+  h1{margin:0;font-size:20px;letter-spacing:.2px}
+  h1 span{color:var(--muted);font-weight:400;font-size:13px;margin-left:8px;letter-spacing:0}
+  .tagline{margin:0;color:var(--muted);font-size:13px;max-width:520px}
+  .tagline code{font-family:var(--mono);color:#9fb2c8;background:rgba(255,255,255,.05);padding:1px 5px;border-radius:5px}
+
+  /* ---------- 主网格 ---------- */
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 404px;gap:20px;align-items:stretch}
+  .grid > .panel{align-self:start}
+  @media (max-width:940px){ .grid{grid-template-columns:minmax(0,1fr)} }
+
+  .card{background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,0)) , var(--panel);
+    border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 46px rgba(0,0,0,.36);}
+
+  /* ---------- 投放区 ---------- */
+  .stage{position:relative;min-height:520px;display:flex;flex-direction:column;padding:14px}
+  .dropzone{
+    flex:1;border:1.5px dashed rgba(255,255,255,.16);border-radius:14px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+    padding:38px 26px;gap:6px;cursor:pointer;transition:border-color .18s, background .18s, transform .18s;
+    background:radial-gradient(600px 240px at 50% 0%, rgba(94,234,212,.05), transparent 70%);
+  }
+  .dropzone:hover{border-color:rgba(94,234,212,.45);background:radial-gradient(600px 240px at 50% 0%, rgba(94,234,212,.09), transparent 70%)}
+  .dropzone.drag{border-color:var(--accent);background:rgba(94,234,212,.08);transform:scale(.995)}
+  .dz-icon{
+    width:64px;height:64px;border-radius:18px;display:grid;place-items:center;margin-bottom:10px;
+    background:linear-gradient(150deg,rgba(94,234,212,.18),rgba(56,189,248,.12));
+    border:1px solid rgba(94,234,212,.28);color:var(--accent);
+  }
+  .dz-title{font-size:17px;font-weight:600}
+  .dz-sub{color:var(--muted);font-size:13px}
+  .dz-kbd{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  kbd{
+    font-family:var(--mono);font-size:11px;color:#c7d6e8;background:rgba(255,255,255,.06);
+    border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:6px;padding:3px 7px;
+  }
+
+  .btn-demo{
+    margin-top:16px;background:transparent;border:1px dashed rgba(255,255,255,.20);color:#9db0c4;
+    padding:7px 15px;border-radius:9px;font-size:12.5px;
+  }
+  .btn-demo:hover{border-color:rgba(94,234,212,.55);color:#c5f7ef}
+
+  .hints{margin:14px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px}
+  .hints li{font-size:12.5px;color:#8b9cae;line-height:1.6;display:flex;gap:9px}
+  .hints li b{color:#5eead4;font-family:var(--mono);font-weight:700;flex:none;width:15px}
+
+  /* URL 输入条 */
+  .urlbar{display:flex;gap:8px;margin-top:12px}
+  .urlbar input{
+    flex:1;min-width:0;background:#0a1017;border:1px solid var(--line-strong);border-radius:11px;
+    color:var(--text);padding:11px 13px;font-size:13px;font-family:var(--mono);outline:none;
+    transition:border-color .16s, box-shadow .16s;
+  }
+  .urlbar input::placeholder{color:#5d6c7e;font-family:var(--sans)}
+  .urlbar input:focus{border-color:rgba(94,234,212,.55);box-shadow:0 0 0 3px rgba(94,234,212,.10)}
+  button{font-family:inherit;font-size:13px;cursor:pointer;border-radius:11px;border:1px solid transparent;transition:all .16s}
+  .btn-primary{background:linear-gradient(135deg,#5eead4,#38bdf8);color:#04121a;font-weight:700;padding:0 18px;white-space:nowrap}
+  .btn-primary:hover{filter:brightness(1.07)}
+  .btn-primary:disabled{opacity:.55;cursor:not-allowed;filter:none}
+  .btn-ghost{background:rgba(255,255,255,.05);border-color:var(--line-strong);color:#cfdcea;padding:7px 12px}
+  .btn-ghost:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.28)}
+
+  /* ---------- 预览 ---------- */
+  .viewer{display:none;flex:1;flex-direction:column;min-height:0}
+  .viewer.on{display:flex}
+  .viewer-bar{display:flex;align-items:center;gap:10px;padding:2px 4px 12px;flex-wrap:wrap}
+  .vname{font-size:13px;color:#c6d4e4;max-width:min(420px,55vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono)}
+  .spacer{flex:1}
+  .canvas{
+    flex:1;min-height:320px;border-radius:14px;display:grid;place-items:center;overflow:hidden;position:relative;
+    border:1px solid var(--line);
+    background-color:#0a0f16;
+    background-image:
+      linear-gradient(45deg,rgba(255,255,255,.035) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.035) 75%),
+      linear-gradient(45deg,rgba(255,255,255,.035) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.035) 75%);
+    background-size:20px 20px;background-position:0 0,10px 10px;
+  }
+  .canvas img{max-width:100%;max-height:min(62vh,560px);display:block;image-rendering:auto}
+  .canvas .unrender{padding:30px;text-align:center;color:var(--muted);font-size:13px;line-height:1.9}
+  .canvas .unrender strong{color:var(--warn);display:block;margin-bottom:6px;font-size:14px}
+
+  /* ---------- 信息面板 ---------- */
+  .panel{padding:18px 18px 16px}
+  .panel h2{margin:0 0 4px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .empty-tip{color:#6b7b8d;font-size:13px;line-height:1.9;padding:14px 0 4px}
+  .empty-tip b{color:#a9bbcf;font-weight:600}
+
+  .fmt-head{display:flex;align-items:center;gap:12px;margin:12px 0 16px}
+  .fmt-badge{
+    padding:8px 14px;border-radius:12px;font-family:var(--mono);font-weight:800;font-size:19px;letter-spacing:.5px;
+    background:linear-gradient(135deg,rgba(94,234,212,.16),rgba(56,189,248,.10));
+    border:1px solid rgba(94,234,212,.35);color:#9df5e4;
+  }
+  .fmt-badge.unknown{background:rgba(251,191,36,.10);border-color:rgba(251,191,36,.4);color:var(--warn)}
+  .fmt-sub{font-size:12px;color:var(--muted);line-height:1.5}
+  .fmt-sub b{color:#cfdcea;font-weight:600;display:block;font-size:13px}
+
+  .rows{display:flex;flex-direction:column;gap:0}
+  .row{display:flex;gap:14px;padding:9px 0;border-top:1px solid rgba(255,255,255,.055);font-size:13px}
+  .row:first-child{border-top:none}
+  .row .k{color:var(--muted);width:96px;flex:none}
+  .row .v{flex:1;min-width:0;word-break:break-all;font-family:var(--mono);font-size:12.5px;color:#dbe7f4}
+  .row .v.plain{font-family:var(--sans);font-size:13px}
+  .row .v .dim{color:var(--accent);font-weight:700}
+  .row .v .bad{color:var(--danger)}
+  .row .v .ok{color:var(--accent)}
+  .row .v .warn{color:var(--warn)}
+
+  .note{
+    margin-top:12px;padding:10px 12px;border-radius:10px;font-size:12px;line-height:1.7;
+    background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.25);color:#f3d79a;
+  }
+  .note.danger{background:rgba(251,113,133,.08);border-color:rgba(251,113,133,.28);color:#ffc0c9}
+  .note.neutral{background:rgba(56,189,248,.07);border-color:rgba(56,189,248,.22);color:#b6e3fb}
+  .note.ok{background:rgba(94,234,212,.07);border-color:rgba(94,234,212,.26);color:#a9f2e6}
+
+  /* 十六进制 */
+  .hexbox{
+    margin-top:6px;background:#080d13;border:1px solid var(--line);border-radius:11px;padding:10px 11px;
+    font-family:var(--mono);font-size:11.5px;line-height:1.75;color:#8ea3ba;overflow-x:auto;white-space:pre;
+  }
+  .hexbox .off{color:#4f6377;user-select:none}
+  .hexbox .hex{color:#b9cade}
+  .hexbox .hl{color:#04211c;background:var(--accent);border-radius:2px;font-weight:700}
+  .hexbox .asc{color:#6b8199}
+  .hexbox .asc .hlA{color:#dffff8;background:rgba(94,234,212,.30);border-radius:2px}
+
+  .sigline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted)}
+  .sigline .chip{
+    font-family:var(--mono);font-size:11.5px;color:#a9f0e4;background:rgba(94,234,212,.08);
+    border:1px solid rgba(94,234,212,.25);border-radius:7px;padding:2px 7px;
+  }
+  .sigline .chip.bad{color:#ffc9d0;background:rgba(251,113,133,.10);border-color:rgba(251,113,133,.32)}
+
+  /* 规则表 */
+  details.rules{margin-top:20px;border-top:1px solid var(--line);padding-top:12px}
+  details.rules summary{cursor:pointer;font-size:12.5px;color:var(--muted);list-style:none;display:flex;align-items:center;gap:6px;user-select:none}
+  details.rules summary::-webkit-details-marker{display:none}
+  details.rules summary:hover{color:#c8d6e6}
+  details.rules summary::before{content:"›";display:inline-block;transition:transform .18s;color:var(--accent)}
+  details.rules[open] summary::before{transform:rotate(90deg)}
+  .rulelist{margin-top:10px;display:flex;flex-direction:column;gap:5px;max-height:290px;overflow:auto}
+  .rulelist div{display:flex;gap:10px;font-size:11.5px;font-family:var(--mono);color:#7f93a8;padding:3px 0;border-bottom:1px dashed rgba(255,255,255,.05)}
+  .rulelist div span:first-child{width:92px;flex:none;color:#a8bccf}
+  .rulelist div span:last-child{word-break:break-all}
+
+  footer.foot{margin-top:26px;color:#5b6b7d;font-size:12px;display:flex;gap:16px;flex-wrap:wrap}
+  footer.foot code{font-family:var(--mono);color:#8194a8}
+
+  .toast{
+    position:fixed;left:50%;bottom:28px;transform:translate(-50%,14px);opacity:0;pointer-events:none;
+    background:#0d1620;border:1px solid var(--line-strong);color:#dce8f5;padding:10px 16px;border-radius:11px;
+    font-size:13px;box-shadow:0 14px 40px rgba(0,0,0,.5);transition:all .22s;z-index:50;
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  .spin{width:15px;height:15px;border-radius:50%;border:2px solid rgba(94,234,212,.25);border-top-color:var(--accent);animation:sp .7s linear infinite;display:inline-block;vertical-align:-2px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .hidden{display:none !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="logo">0x</div>
+      <div>
+        <h1>图片魔数探测器<span>magic-number inspector</span></h1>
+        <p class="tagline">拖入图片、拖入链接或粘贴 URL，先读文件头几个字节判断真实格式，再看尺寸。扩展名和 <code>Content-Type</code> 只作参考。</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- ===== 左：投放 / 预览 ===== -->
+    <section class="card stage">
+      <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="拖入图片或点击选择文件">
+        <div class="dz-icon">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+          </svg>
+        </div>
+        <div class="dz-title">把图片或图片链接拖到这里</div>
+        <div class="dz-sub">也支持 <kbd>Ctrl</kbd> + <kbd>V</kbd> 直接粘贴截图，或点击选择本地文件</div>
+        <div class="dz-kbd">
+          <kbd>PNG</kbd><kbd>JPEG</kbd><kbd>GIF</kbd><kbd>WebP</kbd><kbd>AVIF</kbd><kbd>BMP</kbd><kbd>SVG</kbd><kbd>ICO</kbd><kbd>TIFF</kbd><kbd>…</kbd>
+        </div>
+        <button class="btn-demo" id="btnDemo" type="button">先用示例图片试一下</button>
+        <input type="file" id="fileInput" accept="image/*,.bin,.dat" hidden>
+      </div>
+
+      <div class="viewer" id="viewer">
+        <div class="viewer-bar">
+          <div class="vname" id="vname">—</div>
+          <div class="spacer"></div>
+          <button class="btn-ghost" id="btnShare" hidden>复制链接</button>
+          <button class="btn-ghost" id="btnCopy">复制结果</button>
+          <button class="btn-ghost" id="btnReset">换一张</button>
+        </div>
+        <div class="canvas" id="canvas"></div>
+      </div>
+
+      <div class="urlbar">
+        <input type="text" id="urlInput" placeholder="图片链接，或把本地路径粘贴进来看看提示" spellcheck="false" autocomplete="off">
+        <button class="btn-primary" id="btnUrl">读取</button>
+      </div>
+    </section>
+
+    <!-- ===== 右：信息面板 ===== -->
+    <aside class="card panel" aria-live="polite">
+      <h2>Inspection</h2>
+      <div id="infoBody">
+        <div class="empty-tip">
+          还没有素材。<br>
+          识别顺序是：<b>读取字节 → 比对魔数签名 → 解析头部字段 → 与浏览器解码结果对照</b>。<br>
+          所以把 <code style="font-family:var(--mono)">.png</code> 改名成 <code style="font-family:var(--mono)">.jpg</code> 也骗不过它。
+        </div>
+        <ul class="hints">
+          <li><b>拖</b><span>本地文件，或从网页里拖来的图片链接，松手即解析</span></li>
+          <li><b>粘</b><span>Ctrl / ⌘ + V 直接粘贴截图</span></li>
+          <li><b>输</b><span>贴一个 http(s) 地址回车；对方不允许跨域时只能读到解码尺寸</span></li>
+          <li><b>径</b><span>浏览器不能按 C:\… 读盘，本地文件请直接拖入</span></li>
+          <li><b>链</b><span>地址后加 <code>?url=图片地址</code> 可直接带图打开，如 <code>…/图片魔数探测器.html?url=https://a.com/1.jpg</code></span></li>
+        </ul>
+      </div>
+
+      <details class="rules">
+        <summary>查看内置魔数规则（<span id="ruleCount">0</span> 条）</summary>
+        <div class="rulelist" id="ruleList"></div>
+      </details>
+    </aside>
+  </div>
+
+  <footer class="foot">
+    <span>全部在浏览器本地完成，图片不会上传到任何服务器</span>
+    <span>URL 模式受 <code>CORS</code> 限制：对方不允许跨域读取时只能预览尺寸</span>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const dropzone = $('dropzone');
+  const fileInput = $('fileInput');
+  const viewer = $('viewer');
+  const canvasBox = $('canvas');
+  const vname = $('vname');
+  const urlInput = $('urlInput');
+  const btnUrl = $('btnUrl');
+  const infoBody = $('infoBody');
+  const btnReset = $('btnReset');
+  const btnCopy = $('btnCopy');
+  const toastEl = $('toast');
+
+  let currentObjectUrl = null;
+  let lastReport = null;
+  let busy = false;
+  let currentRemoteUrl = '';
+  const btnShare = $('btnShare');
+
+  /* =========================================================
+     1. 基础工具
+     ========================================================= */
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, m => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]
+  ));
+
+  const hex2 = (n) => n.toString(16).toUpperCase().padStart(2, '0');
+
+  const fmtBytes = (n) => {
+    if (n == null) return '—';
+    if (n < 1024) return n + ' B';
+    const u = ['KB', 'MB', 'GB'];
+    let v = n / 1024, i = 0;
+    while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+    return v.toFixed(v >= 100 ? 0 : v >= 10 ? 1 : 2) + ' ' + u[i] + '（' + n.toLocaleString('en-US') + ' B）';
+  };
+
+  const fmtSig = (arr, at) => arr.map(b => hex2(b)).join(' ') + (at != null ? '  @' + at : '');
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => toastEl.classList.remove('on'), 1800);
+  }
+
+  function asciiAt(bytes, start, len) {
+    let s = '';
+    for (let i = 0; i < len && start + i < bytes.length; i++) {
+      const c = bytes[start + i];
+      s += (c >= 32 && c < 127) ? String.fromCharCode(c) : '.';
+    }
+    return s;
+  }
+
+  function matchesAt(bytes, sig, at) {
+    if (bytes.length < at + sig.length) return false;
+    for (let i = 0; i < sig.length; i++) if (bytes[at + i] !== sig[i]) return false;
+    return true;
+  }
+
+  function matchesAnyOf(bytes, list, at) {
+    return list.some(sig => matchesAt(bytes, sig, at));
+  }
+
+  /* =========================================================
+     2. 魔数规则表
+     ========================================================= */
+  const B = {
+    PNG:  [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A],
+    JPEG: [0xFF, 0xD8, 0xFF],
+    GIF87: [0x47, 0x49, 0x46, 0x38, 0x37, 0x61],
+    GIF89: [0x47, 0x49, 0x46, 0x38, 0x39, 0x61],
+    BMP:  [0x42, 0x4D],
+    TIFF_LE: [0x49, 0x49, 0x2A, 0x00],
+    TIFF_BE: [0x4D, 0x4D, 0x00, 0x2A],
+    ICO:  [0x00, 0x00, 0x01, 0x00],
+    CUR:  [0x00, 0x00, 0x02, 0x00],
+    JXL_CODESTREAM: [0xFF, 0x0A],
+    JXL_CONTAINER: [0x00, 0x00, 0x00, 0x0C, 0x4A, 0x58, 0x4C, 0x20, 0x0D, 0x0A, 0x87, 0x0A],
+    JP2: [0x00, 0x00, 0x00, 0x0C, 0x6A, 0x50, 0x20, 0x20, 0x0D, 0x0A, 0x87, 0x0A],
+    J2K: [0xFF, 0x4F, 0xFF, 0x51],
+    PSD:  [0x38, 0x42, 0x50, 0x53],
+    DDS:  [0x44, 0x44, 0x53, 0x20],
+    EXR:  [0x76, 0x2F, 0x31, 0x01],
+    QOI:  [0x71, 0x6F, 0x69, 0x66],
+    TGA_FOOTER: [0x54, 0x52, 0x55, 0x45, 0x56, 0x49, 0x53, 0x49, 0x4F, 0x4E, 0x2D, 0x58, 0x46, 0x49, 0x4C, 0x45, 0x2E]
+  };
+
+  const RULES = [
+    { name: 'PNG',  mime: 'image/png',  ext: '.png',  sig: B.PNG,  at: 0, label: '89 50 4E 47 …' },
+    { name: 'JPEG', mime: 'image/jpeg', ext: '.jpg / .jpeg', sig: B.JPEG, at: 0, label: 'FF D8 FF' },
+    { name: 'GIF',  mime: 'image/gif',  ext: '.gif',  sig: null, label: 'GIF87a / GIF89a' },
+    { name: 'WebP', mime: 'image/webp', ext: '.webp', sig: null, label: 'RIFF….WEBP' },
+    { name: 'BMP',  mime: 'image/bmp',  ext: '.bmp',  sig: B.BMP,  at: 0, label: '42 4D (BM)' },
+    { name: 'TIFF', mime: 'image/tiff', ext: '.tif / .tiff', sig: null, label: 'II 2A 00 / MM 00 2A' },
+    { name: 'ICO',  mime: 'image/x-icon', ext: '.ico', sig: B.ICO, at: 0, label: '00 00 01 00' },
+    { name: 'CUR',  mime: 'image/x-icon', ext: '.cur', sig: B.CUR, at: 0, label: '00 00 02 00' },
+    { name: 'AVIF', mime: 'image/avif', ext: '.avif', sig: null, label: 'ftyp + avif/avis' },
+    { name: 'HEIC', mime: 'image/heic', ext: '.heic / .heif', sig: null, label: 'ftyp + heic/heix/mif1…' },
+    { name: 'JPEG XL', mime: 'image/jxl', ext: '.jxl', sig: B.JXL_CODESTREAM, at: 0, label: 'FF 0A 或 JXL 容器签名' },
+    { name: 'JPEG 2000', mime: 'image/jp2', ext: '.jp2 / .j2k', sig: null, label: 'JP2 容器 / FF 4F FF 51' },
+    { name: 'PSD',  mime: 'image/vnd.adobe.photoshop', ext: '.psd', sig: B.PSD, at: 0, label: '38 42 50 53 (8BPS)' },
+    { name: 'DDS',  mime: 'image/vnd-ms.dds', ext: '.dds', sig: B.DDS, at: 0, label: '44 44 53 20 (DDS )' },
+    { name: 'OpenEXR', mime: 'image/x-exr', ext: '.exr', sig: B.EXR, at: 0, label: '76 2F 31 01' },
+    { name: 'QOI',  mime: 'image/qoi', ext: '.qoi', sig: B.QOI, at: 0, label: '71 6F 69 66 (qoif)' },
+    { name: 'TGA',  mime: 'image/x-tga', ext: '.tga', sig: B.TGA_FOOTER, at: -1, label: '文件尾 TRUEVISION-XFILE' },
+    { name: 'Netpbm', mime: 'image/x-portable-anymap', ext: '.pbm / .pgm / .ppm', sig: null, label: 'P1…P6 + 空白' },
+    { name: 'SVG',  mime: 'image/svg+xml', ext: '.svg', sig: null, label: '文本，含 <svg 根节点' }
+  ];
+
+  /* =========================================================
+     3. 魔数识别
+     ========================================================= */
+  function detectMagic(bytes) {
+    const n = bytes.length;
+    if (!n) return null;
+
+    const hit = (name, mime, ext, note) => ({ name, mime, ext, note, ok: true });
+
+    // --- 单签名直配 ---
+    if (matchesAt(bytes, B.PNG, 0)) return hit('PNG', 'image/png', '.png', '8 字节固定签名 + 0D 0A 1A 0A 换行保护');
+    if (matchesAt(bytes, B.JPEG, 0)) return hit('JPEG', 'image/jpeg', '.jpg / .jpeg', 'SOI 段起始标记 FF D8 后紧跟段标记 FF');
+    if (matchesAt(bytes, B.GIF87, 0)) return hit('GIF', 'image/gif', '.gif', '版本头 GIF87a');
+    if (matchesAt(bytes, B.GIF89, 0)) return hit('GIF', 'image/gif', '.gif', '版本头 GIF89a');
+    if (matchesAt(bytes, B.BMP, 0)) return hit('BMP', 'image/bmp', '.bmp', '文件头 "BM"');
+
+    if (n >= 12 && asciiAt(bytes, 0, 4) === 'RIFF' && asciiAt(bytes, 8, 4) === 'WEBP') {
+      return hit('WebP', 'image/webp', '.webp', 'RIFF 容器，第 8 字节起为 "WEBP" 标识');
+    }
+    if (matchesAt(bytes, B.TIFF_LE, 0)) return hit('TIFF', 'image/tiff', '.tif / .tiff', '小端字节序 II + 42');
+    if (matchesAt(bytes, B.TIFF_BE, 0)) return hit('TIFF', 'image/tiff', '.tif / .tiff', '大端字节序 MM + 42');
+    if (matchesAt(bytes, B.ICO, 0)) return hit('ICO', 'image/x-icon', '.ico', '图标目录头，类型 1');
+    if (matchesAt(bytes, B.CUR, 0)) return hit('CUR', 'image/x-icon', '.cur', '光标目录头，类型 2');
+    if (matchesAt(bytes, B.JXL_CONTAINER, 0)) return hit('JPEG XL', 'image/jxl', '.jxl', 'JXL 容器签名盒');
+    if (matchesAt(bytes, B.JXL_CODESTREAM, 0)) return hit('JPEG XL', 'image/jxl', '.jxl', '裸码流签名 FF 0A');
+    if (matchesAt(bytes, B.JP2, 0)) return hit('JPEG 2000', 'image/jp2', '.jp2', 'JP2 签名盒 jP  ␣␣');
+    if (matchesAt(bytes, B.J2K, 0)) return hit('JPEG 2000', 'image/j2k', '.j2k', '码流起始 SOC + SIZ 标记');
+    if (matchesAt(bytes, B.PSD, 0)) return hit('PSD', 'image/vnd.adobe.photoshop', '.psd', 'Adobe Photoshop 文件签名 8BPS');
+    if (matchesAt(bytes, B.DDS, 0)) return hit('DDS', 'image/vnd-ms.dds', '.dds', 'DirectDraw Surface 签名 "DDS "');
+    if (matchesAt(bytes, B.EXR, 0)) return hit('OpenEXR', 'image/x-exr', '.exr', 'EXR 魔数 76 2F 31 01');
+    if (matchesAt(bytes, B.QOI, 0)) return hit('QOI', 'image/qoi', '.qoi', 'qoif 签名');
+
+    // --- ISO BMFF (ftyp) ---
+    if (n >= 12 && asciiAt(bytes, 4, 4) === 'ftyp') {
+      const brand = asciiAt(bytes, 8, 4);
+      const compat = n >= 32 ? asciiAt(bytes, 16, 16) : '';
+      const avifBrands = ['avif', 'avis'];
+      const heicBrands = ['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'hevm', 'hevs', 'mif1', 'msf1'];
+      if (avifBrands.includes(brand) || avifBrands.some(b => compat.includes(b))) {
+        return hit('AVIF', 'image/avif', '.avif', 'ISO BMFF 容器，主品牌 ' + (brand || '?') + '（AV1 编码）');
+      }
+      if (heicBrands.includes(brand) || heicBrands.some(b => compat.includes(b))) {
+        return hit('HEIC / HEIF', 'image/heic', '.heic / .heif', 'ISO BMFF 容器，主品牌 ' + (brand || '?') + '（HEVC 编码）');
+      }
+    }
+
+    // --- ASCII 家族 ---
+    let i = 0;
+    if (bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) i = 3;
+    while (i < n && (bytes[i] === 0x20 || bytes[i] === 0x09 || bytes[i] === 0x0A || bytes[i] === 0x0D)) i++;
+
+    if (bytes[i] === 0x50 && bytes[i + 1] >= 0x31 && bytes[i + 1] <= 0x36 &&
+        (bytes[i + 2] === 0x20 || bytes[i + 2] === 0x09 || bytes[i + 2] === 0x0A || bytes[i + 2] === 0x0D)) {
+      const kind = { '1': 'PBM 位图', '2': 'PGM 灰度', '3': 'PPM 像素', '4': 'PBM (binary)', '5': 'PGM (binary)', '6': 'PPM (binary)' }[String.fromCharCode(bytes[i + 1])];
+      return hit('Netpbm', 'image/x-portable-anymap', '.pbm / .pgm / .ppm', 'ASCII 魔数 ' + asciiAt(bytes, i, 2) + '，' + kind);
+    }
+
+    const head = asciiAt(bytes, 0, Math.min(n, 4096)).toLowerCase();
+    if (head.includes('<svg') && (head.trimStart().startsWith('<?xml') || head.trimStart().startsWith('<svg') || head.includes('xmlns="http://www.w3.org/2000/svg"'))) {
+      return hit('SVG', 'image/svg+xml', '.svg', '文本矢量格式，靠 <svg> 根节点识别（无二进制魔数）');
+    }
+
+    // --- TGA 尾部签名 ---
+    if (n >= 18 && matchesAt(bytes, B.TGA_FOOTER, n - 18)) {
+      return hit('TGA', 'image/x-tga', '.tga', '文件末尾 18 字节处 TRUEVISION-XFILE 签名');
+    }
+
+    return { name: '无法识别', mime: null, ext: '—', note: '前 48 字节不匹配任何已知图片魔数', ok: false };
+  }
+
+  /* =========================================================
+     4. 按格式解析头部（尺寸 / 位深 等）
+     ========================================================= */
+  const COLOR_TYPE = { 0: '灰度', 2: '真彩色 RGB', 3: '索引色', 4: '灰度 + Alpha', 6: '真彩色 + Alpha' };
+
+  function readHeaderInfo(bytes, fmt) {
+    const out = { w: null, h: null, bits: null, notes: [], orientation: null, frames: null };
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+    try {
+      switch (fmt) {
+        case 'PNG': {
+          if (bytes.length >= 33 && asciiAt(bytes, 12, 4) === 'IHDR') {
+            out.w = dv.getUint32(16);
+            out.h = dv.getUint32(20);
+            out.bits = bytes[24];
+            const ct = bytes[25];
+            out.notes.push('IHDR 位深 ' + bytes[24] + ' bit / 通道');
+            out.notes.push('颜色类型 ' + ct + '（' + (COLOR_TYPE[ct] || '未知') + '）');
+            out.notes.push('隔行扫描 ' + (bytes[28] === 1 ? 'Adam7' : '否'));
+          }
+          break;
+        }
+        case 'GIF': {
+          if (bytes.length >= 10) {
+            out.w = dv.getUint16(6, true);
+            out.h = dv.getUint16(8, true);
+            let frames = 0, p = 13;
+            if (bytes[10] & 0x80) p += 3 * Math.pow(2, (bytes[10] & 0x07) + 1);
+            let guard = 0;
+            while (p < bytes.length && guard++ < 20000) {
+              const b = bytes[p];
+              if (b === 0x3B) break;
+              if (b === 0x21) { p += 2; while (p < bytes.length && bytes[p] !== 0) p += bytes[p] + 1; p++; }
+              else if (b === 0x2C) { frames++; p += 10; p++; break; }
+              else p++;
+            }
+            // 简易帧计数：扫描全部图像描述符
+            let f = 0, q = 13, g2 = 0;
+            while (q < bytes.length - 1 && g2++ < 200000) {
+              const bb = bytes[q];
+              if (bb === 0x3B) break;
+              if (bb === 0x21) { q += 2; while (q < bytes.length && bytes[q] !== 0) q += bytes[q] + 1; q++; }
+              else if (bb === 0x2C) {
+                f++;
+                const flags = bytes[q + 9];
+                q += 10;
+                if (flags & 0x80) q += 3 * Math.pow(2, (flags & 0x07) + 1);
+                q++; // LZW 最小码长
+                while (q < bytes.length && bytes[q] !== 0) q += bytes[q] + 1;
+                q++;
+              } else q++;
+            }
+            out.frames = f;
+            out.notes.push('逻辑屏幕尺寸从 LSD 读取');
+            out.notes.push('图像帧数约 ' + f + (f > 1 ? '（动图）' : ''));
+          }
+          break;
+        }
+        case 'BMP': {
+          if (bytes.length >= 30) {
+            out.w = dv.getInt32(18, true);
+            out.h = Math.abs(dv.getInt32(22, true));
+            out.bits = dv.getUint16(28, true);
+            out.notes.push('DIB 头位深 ' + out.bits + ' bit');
+            out.notes.push('行序 ' + (dv.getInt32(22, true) < 0 ? '自顶向下' : '自底向上'));
+          }
+          break;
+        }
+        case 'WebP': {
+          const fourcc = asciiAt(bytes, 12, 4);
+          if (fourcc === 'VP8 ') {
+            out.w = dv.getUint16(26, true) & 0x3FFF;
+            out.h = dv.getUint16(28, true) & 0x3FFF;
+            out.notes.push('有损 VP8 关键帧头');
+          } else if (fourcc === 'VP8L') {
+            if (bytes.length >= 25) {
+              const b1 = bytes[21], b2 = bytes[22], b3 = bytes[23], b4 = bytes[24];
+              out.w = 1 + (((b2 & 0x3F) << 8) | b1);
+              out.h = 1 + (((b4 & 0x0F) << 10) | (b3 << 2) | ((b2 & 0xC0) >> 6));
+            }
+            out.notes.push('无损 VP8L 位流');
+          } else if (fourcc === 'VP8X') {
+            out.w = 1 + (bytes[24] | (bytes[25] << 8) | (bytes[26] << 16));
+            out.h = 1 + (bytes[27] | (bytes[28] << 8) | (bytes[29] << 16));
+            out.notes.push('扩展格式 VP8X（可能含 Alpha / 动画）');
+          }
+          break;
+        }
+        case 'ICO':
+        case 'CUR': {
+          if (bytes.length >= 22) {
+            const count = dv.getUint16(4, true);
+            out.w = bytes[6] === 0 ? 256 : bytes[6];
+            out.h = bytes[7] === 0 ? 256 : bytes[7];
+            out.bits = dv.getUint16(12, true);
+            out.notes.push('包含 ' + count + ' 个图标尺寸，显示第 1 个');
+            if (bytes[6] === 0) out.notes.push('宽高记为 0 表示 256px');
+          }
+          break;
+        }
+        case 'JPEG': {
+          const j = parseJPEG(bytes);
+          if (j) {
+            out.w = j.w; out.h = j.h; out.bits = j.bits;
+            out.orientation = j.orientation;
+            out.notes.push('SOF 段位深 ' + j.bits + ' bit / 通道，' + j.comps + ' 通道');
+            if (j.progressive) out.notes.push('渐进式编码（Progressive）');
+            if (j.orientation && j.orientation > 1) out.notes.push('EXIF 方向标记 = ' + j.orientation + '（浏览器预览会按此旋转）');
+          }
+          break;
+        }
+        case 'TIFF': {
+          const t = parseTIFF(bytes);
+          if (t) { out.w = t.w; out.h = t.h; out.notes.push('IFD0 标签 256/257 读取'); }
+          break;
+        }
+        case 'AVIF':
+        case 'HEIC / HEIF': {
+          out.notes.push('容器结构复杂，尺寸以浏览器解码结果为准');
+          break;
+        }
+        case 'SVG': {
+          const head = asciiAt(bytes, 0, Math.min(bytes.length, 2048));
+          const m = head.match(/viewBox\s*=\s*["']([^"']+)["']/i);
+          if (m) out.notes.push('viewBox="' + m[1] + '"');
+          const wm = head.match(/<svg[^>]*\bwidth\s*=\s*["']([^"']+)["']/i);
+          const hm = head.match(/<svg[^>]*\bheight\s*=\s*["']([^"']+)["']/i);
+          if (wm || hm) out.notes.push('声明尺寸 ' + (wm ? wm[1] : '自动') + ' × ' + (hm ? hm[1] : '自动') + '（矢量可缩放）');
+          const px = (v) => { const m2 = /^\s*([\d.]+)\s*(px)?\s*$/i.exec(v || ''); return m2 ? Math.round(parseFloat(m2[1])) : null; };
+          const w2 = wm ? px(wm[1]) : null, h2 = hm ? px(hm[1]) : null;
+          if (w2 && h2) { out.w = w2; out.h = h2; out.notes.push('width / height 属性即画布边长'); }
+          else if (m) {
+            const vb = m[1].trim().split(/[\s,]+/).map(Number);
+            if (vb.length === 4 && vb[2] > 0 && vb[3] > 0) { out.notes.push('无固定像素尺寸，按 viewBox 比例自适应'); }
+          }
+          break;
+        }
+      }
+    } catch (e) {
+      out.notes.push('头部解析异常：' + e.message);
+    }
+    return out;
+  }
+
+  function parseJPEG(bytes) {
+    let o = 2, w = null, h = null, bits = null, comps = null, progressive = false, orientation = 1;
+    let guard = 0;
+    while (o < bytes.length - 1 && guard++ < 5000) {
+      if (bytes[o] !== 0xFF) { o++; continue; }
+      const m = bytes[o + 1];
+      if (m === 0xFF) { o++; continue; }
+      if (m === 0xD8 || m === 0x01 || (m >= 0xD0 && m <= 0xD7)) { o += 2; continue; }
+      if (m === 0xD9) break;
+      const len = (bytes[o + 2] << 8) | bytes[o + 3];
+      if (len < 2) break;
+      if (m === 0xE1) {
+        const tag = asciiAt(bytes, o + 4, 4);
+        if (tag === 'Exif') orientation = parseExifOrientation(bytes, o + 10) || 1;
+      }
+      if (m === 0xC2) progressive = true;
+      if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) {
+        bits = bytes[o + 4];
+        h = (bytes[o + 5] << 8) | bytes[o + 6];
+        w = (bytes[o + 7] << 8) | bytes[o + 8];
+        comps = bytes[o + 9];
+      }
+      if (m === 0xDA) break;
+      o += 2 + len;
+    }
+    return w ? { w, h, bits, comps, progressive, orientation } : null;
+  }
+
+  function parseExifOrientation(bytes, base) {
+    try {
+      const le = asciiAt(bytes, base, 2) === 'II';
+      const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const u16 = (p) => dv.getUint16(p, le);
+      const u32 = (p) => dv.getUint32(p, le);
+      if (u16(base + 2) !== 0x2A) return 0;
+      const ifd0 = base + u32(base + 4);
+      const count = u16(ifd0);
+      for (let i = 0; i < count; i++) {
+        const e = ifd0 + 2 + i * 12;
+        if (u16(e) === 0x0112) return u16(e + 8);
+      }
+    } catch (e) { /* ignore */ }
+    return 0;
+  }
+
+  function parseTIFF(bytes) {
+    try {
+      const le = asciiAt(bytes, 0, 2) === 'II';
+      const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const u16 = (p) => dv.getUint16(p, le);
+      const u32 = (p) => dv.getUint32(p, le);
+      const ifd = u32(4);
+      const count = u16(ifd);
+      let w = null, h = null;
+      for (let i = 0; i < count; i++) {
+        const e = ifd + 2 + i * 12;
+        const tag = u16(e);
+        if (tag === 256) w = u16(e + 8);
+        if (tag === 257) h = u16(e + 8);
+      }
+      return w ? { w, h } : null;
+    } catch (e) { return null; }
+  }
+
+  /* =========================================================
+     5. 十六进制视图
+     ========================================================= */
+  function renderHex(bytes, fmt) {
+    const total = Math.min(bytes.length, 48);
+    const PER = 8;
+    const ranges = [];
+    if (fmt && fmt.ok) {
+      if (fmt.name === 'WebP') { ranges.push([0, 3], [8, 11]); }
+      else if (fmt.name === 'GIF') ranges.push([0, 5]);
+      else if (fmt.name === 'TIFF') ranges.push([0, 3]);
+      else if (fmt.name === 'AVIF' || fmt.name === 'HEIC / HEIF') { ranges.push([4, 7], [8, 11]); }
+      else if (fmt.name === 'PNG') ranges.push([0, 7]);
+      else if (fmt.name === 'JPEG') ranges.push([0, 2]);
+      else if (fmt.name === 'JPEG XL') ranges.push([0, Math.min(11, total - 1)]);
+      else if (fmt.name === 'JPEG 2000') ranges.push([0, Math.min(11, total - 1)]);
+      else if (fmt.name === 'PSD' || fmt.name === 'DDS' || fmt.name === 'QOI') ranges.push([0, 3]);
+      else if (fmt.name === 'BMP') ranges.push([0, 1]);
+      else if (fmt.name === 'ICO' || fmt.name === 'CUR') ranges.push([0, 3]);
+      else if (fmt.name === 'OpenEXR') ranges.push([0, 3]);
+      else if (fmt.name === 'Netpbm') ranges.push([0, 1]);
+    }
+    const inRange = (i) => ranges.some(r => i >= r[0] && i <= r[1]);
+
+    let out = '';
+    for (let row = 0; row < total; row += PER) {
+      const line = bytes.subarray(row, Math.min(row + PER, total));
+      let hexPart = '';
+      for (let i = 0; i < PER; i++) {
+        if (i < line.length) {
+          const h = hex2(line[i]);
+          hexPart += inRange(row + i) ? '<span class="hl">' + h + '</span>' : '<span class="hex">' + h + '</span>';
+        } else {
+          hexPart += '  ';
+        }
+        hexPart += (i === PER / 2 - 1 ? '  ' : ' ');
+      }
+      let ascPart = '';
+      for (let i = 0; i < line.length; i++) {
+        const c = line[i];
+        const ch = (c >= 32 && c < 127) ? String.fromCharCode(c) : '.';
+        ascPart += inRange(row + i)
+          ? '<span class="hlA">' + (ch === '<' ? '&lt;' : ch === '&' ? '&amp;' : ch) + '</span>'
+          : ch.replace(/[&<>]/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[s]));
+      }
+      out += '<span class="off">' + row.toString(16).padStart(8, '0') + '</span>  ' +
+             hexPart + ' <span class="asc">|' + ascPart + '|</span>\n';
+    }
+    return out;
+  }
+
+  /* =========================================================
+     6. 主流程
+     ========================================================= */
+  async function inspectBlob(blob, meta) {
+    const t0 = performance.now();
+    let bytes;
+    try {
+      bytes = new Uint8Array(await blob.arrayBuffer());
+    } catch (e) {
+      throw new Error('读取文件字节失败：' + e.message);
+    }
+    if (!bytes.length) throw new Error('文件是空的（0 字节）');
+
+    const fmt = detectMagic(bytes) || { name: '无法识别', ok: false, ext: '—', mime: null, note: '空数据' };
+    const head = fmt.ok ? readHeaderInfo(bytes, fmt.name) : { w: null, h: null, notes: [] };
+
+    // 浏览器解码（用于对照 + 预览）
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    const decoded = await new Promise((res) => {
+      img.onload = () => res(true);
+      img.onerror = () => res(false);
+      img.src = url;
+    });
+
+    let renderW = 0, renderH = 0;
+    if (decoded) {
+      if (img.naturalWidth) { renderW = img.naturalWidth; renderH = img.naturalHeight; }
+      else if (img.width) { renderW = img.width; renderH = img.height; }
+    }
+
+    const ms = Math.round(performance.now() - t0);
+
+    return {
+      meta, fmt, head, bytes, size: blob.size, url, decoded, renderW, renderH,
+      declaredMime: meta.declaredMime || blob.type || '', ms
+    };
+  }
+
+  function showPreview(r) {
+    canvasBox.innerHTML = '';
+    if (r.decoded) {
+      const im = document.createElement('img');
+      im.src = r.url;
+      im.alt = '预览';
+      canvasBox.appendChild(im);
+    } else {
+      const d = document.createElement('div');
+      d.className = 'unrender';
+      d.innerHTML = r.fmt.ok
+        ? '<strong>浏览器无法解码这张图</strong>' +
+          '魔数确认它是 ' + esc(r.fmt.name) + '，但当前浏览器不支持渲染该格式。<br>' +
+          '可以用支持它的软件打开，尺寸等字段见右侧面板。'
+        : '<strong>这段字节不像任何已知图片</strong>' +
+          '前 48 字节没有匹配到魔数，浏览器也无法解码。<br>' +
+          '它可能是改了扩展名的文本 / 压缩包 / 加密文件，或某种尚未收录的新格式。';
+      canvasBox.appendChild(d);
+    }
+  }
+
+  /* MIME 别名：同一格式的不同写法，不能当成"不一致" */
+  const MIME_ALIAS = {
+    'image/jpg': 'image/jpeg',
+    'image/pjpeg': 'image/jpeg',
+    'image/jpe': 'image/jpeg',
+    'image/jfif': 'image/jpeg',
+    'image/x-png': 'image/png',
+    'image/apng': 'image/png',
+    'image/x-bmp': 'image/bmp',
+    'image/x-ms-bmp': 'image/bmp',
+    'image/tif': 'image/tiff',
+    'image/x-tiff': 'image/tiff',
+    'image/ico': 'image/x-icon',
+    'image/icon': 'image/x-icon',
+    'image/vnd.microsoft.icon': 'image/x-icon',
+    'image/heif': 'image/heic',
+    'image/heic-sequence': 'image/heic',
+    'image/heif-sequence': 'image/heic',
+    'image/avif-sequence': 'image/avif',
+    'image/svg': 'image/svg+xml',
+    'image/x-svg': 'image/svg+xml'
+  };
+
+  const canonMime = (m) => {
+    const raw = String(m || '').toLowerCase().split(';')[0].trim();
+    return MIME_ALIAS[raw] || raw;
+  };
+
+  const EXT_FMT = {
+    png: 'PNG', apng: 'PNG', jpg: 'JPEG', jpeg: 'JPEG', jpe: 'JPEG', jfif: 'JPEG',
+    gif: 'GIF', webp: 'WebP', bmp: 'BMP', dib: 'BMP', tif: 'TIFF', tiff: 'TIFF',
+    ico: 'ICO', cur: 'CUR', avif: 'AVIF', heic: 'HEIC / HEIF', heif: 'HEIC / HEIF', hif: 'HEIC / HEIF',
+    jxl: 'JPEG XL', jp2: 'JPEG 2000', j2k: 'JPEG 2000', jpx: 'JPEG 2000',
+    psd: 'PSD', dds: 'DDS', exr: 'OpenEXR', qoi: 'QOI', tga: 'TGA',
+    pbm: 'Netpbm', pgm: 'Netpbm', ppm: 'Netpbm', svg: 'SVG'
+  };
+
+  function verdict(r) {
+    const f = r.fmt;
+    const declaredRaw = String(r.declaredMime || '').toLowerCase().split(';')[0].trim();
+    const em = (r.meta.name || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+    const extStr = em ? em[1] : '';
+    const extFmt = EXT_FMT[extStr] || '';
+    const fmtMime = f.ok ? canonMime(f.mime) : '';
+
+    if (!f.ok) {
+      const tail = declaredRaw.startsWith('image/')
+        ? '但声明类型写的是 ' + declaredRaw + '，是典型的改扩展名 / 改 MIME 伪装。'
+        : '';
+      return { tone: 'danger', text: '文件头未命中任何已知图片魔数，这可能根本不是图片（也可能是加密或压缩文件）。' + tail };
+    }
+
+    const problems = [];
+    if (declaredRaw.startsWith('image/') && canonMime(declaredRaw) !== fmtMime) {
+      problems.push('声明类型 ' + declaredRaw + ' ≠ 魔数 ' + fmtMime);
+    }
+    if (extFmt && extFmt !== f.name) {
+      problems.push('扩展名 .' + extStr + ' 不等于真实格式 ' + f.name);
+    }
+    if (problems.length) {
+      return { tone: 'danger', text: '伪装痕迹：' + problems.join('；') + '。以魔数结论为准。' };
+    }
+
+    const parts = [];
+    if (declaredRaw.startsWith('image/')) {
+      const isAlias = declaredRaw !== fmtMime && canonMime(declaredRaw) === fmtMime;
+      parts.push(isAlias ? '声明 ' + declaredRaw + '（' + fmtMime + ' 的别名写法）' : '声明 ' + declaredRaw);
+    } else if (declaredRaw) {
+      parts.push('服务器声明 ' + declaredRaw + '，不是图片类型，已忽略');
+    }
+    if (extFmt === f.name) parts.push('扩展名 .' + extStr);
+    else if (extStr && !extFmt) parts.push('扩展名 .' + extStr + ' 未收录，不作参考');
+
+    const head = '魔数判定为 ' + f.name + '。';
+    if (!parts.length) return { tone: 'neutral', text: head + '没有可对照的 MIME 声明或扩展名。' };
+    return { tone: 'ok', text: head + parts.join('，') + '，与魔数一致。' };
+  }
+
+  function renderInfo(r) {
+    const f = r.fmt;
+    const v = verdict(r);
+    const dimsMatch = r.head.w && r.renderW && r.head.w === r.renderW && r.head.h === r.renderH;
+    const dimsFlip = r.head.w && r.renderW && r.head.w === r.renderH && r.head.h === r.renderW;
+
+    let html = '';
+
+    // 格式标题
+    html += '<div class="fmt-head">' +
+      '<div class="fmt-badge' + (f.ok ? '' : ' unknown') + '">' + esc(f.ok ? f.name : 'UNKNOWN') + '</div>' +
+      '<div class="fmt-sub"><b>' + esc(f.ok ? (f.mime || '') : '未命中签名') + '</b>' +
+      esc(f.ok ? ('建议扩展名 ' + f.ext) : '不是可识别的图片格式') + '</div></div>';
+
+    // 关键数值
+    const dimText = r.renderW
+      ? '<span class="dim">' + r.renderW + ' × ' + r.renderH + '</span> px'
+      : (r.head.w ? '<span class="dim">' + r.head.w + ' × ' + r.head.h + '</span> px（头部）' : '<span class="warn">未知</span>');
+
+    html += '<div class="rows">';
+    html += row('尺寸', dimText);
+    html += row('宽高比', r.renderW ? ratio(r.renderW, r.renderH) : (r.head.w ? ratio(r.head.w, r.head.h) : '—'));
+    html += row('文件大小', fmtBytes(r.size));
+    html += row('来源', '<span class="plain">' + esc(r.meta.sourceLabel || '本地文件') + '</span>');
+    html += row('文件名', esc(r.meta.name || '—'));
+    const dRaw = String(r.declaredMime || '').toLowerCase().split(';')[0].trim();
+    const aliasTip = (dRaw && f.ok && canonMime(dRaw) === canonMime(f.mime) && canonMime(dRaw) !== dRaw)
+      ? '<br><span style="color:#7fc9bb;font-size:11.5px">等同 ' + esc(canonMime(dRaw)) + '（同一格式的不同写法）</span>' : '';
+    html += row('声明类型', r.declaredMime
+      ? esc(r.declaredMime) + aliasTip + '<br><span style="color:#6d7f93;font-size:11.5px">浏览器 / 服务器给的 MIME，可被伪造</span>'
+      : '<span style="color:#6d7f93">无（未提供 Content-Type）</span>');
+    html += row('头解析', r.head.w ? r.head.w + ' × ' + r.head.h + ' px' : '<span style="color:#6d7f93">该格式未解析或无此字段</span>');
+    html += row('耗时', r.ms + ' ms');
+    html += '</div>';
+
+    // 头字段说明
+    if (r.head.notes && r.head.notes.length) {
+      html += '<div style="margin-top:14px"><h2 style="margin-bottom:8px">Header fields</h2>' +
+        r.head.notes.map(n => '<div style="font-size:12.5px;color:#9db0c4;padding:3px 0;font-family:var(--mono)">· ' + esc(n) + '</div>').join('') +
+        '</div>';
+    }
+
+    // 十六进制
+    html += '<div style="margin-top:16px"><h2 style="margin-bottom:6px">Magic bytes · 前 48 字节</h2>' +
+      '<div class="hexbox">' + renderHex(r.bytes, f) + '</div>' +
+      '<div class="sigline"><span>命中签名</span><span class="chip' + (f.ok ? '' : ' bad') + '">' + esc(sigOf(f)) + '</span>' +
+      (f.note ? '<span style="color:#6f8195">' + esc(f.note) + '</span>' : '') + '</div></div>';
+
+    // 结论
+    html += '<div class="note ' + (v.tone === 'danger' ? 'danger' : v.tone === 'ok' ? 'ok' : 'neutral') + '">' + esc(v.text) + '</div>';
+
+    if (r.fmt.ok && r.head.w && r.renderW && !dimsMatch) {
+      html += '<div class="note neutral">头部记录 ' + r.head.w + '×' + r.head.h + '，浏览器渲染 ' + r.renderW + '×' + r.renderH +
+        (dimsFlip ? '，宽高互换：通常由 EXIF 旋转标记导致。' : '，两者不一致：文件头可能被改过，或含 EXIF 方向信息。') + '</div>';
+    }
+    if (r.meta.corsNote) {
+      html += '<div class="note danger">' + esc(r.meta.corsNote) + '</div>';
+    }
+
+    infoBody.innerHTML = html;
+    lastReport = r;
+  }
+
+  function row(k, v) {
+    return '<div class="row"><div class="k">' + esc(k) + '</div><div class="v">' + v + '</div></div>';
+  }
+
+  function ratio(w, h) {
+    if (!w || !h) return '—';
+    const g = (a, b) => b ? g(b, a % b) : a;
+    const d = g(w, h);
+    const rw = w / d, rh = h / d;
+    const dec = (w / h).toFixed(3).replace(/0+$/, '').replace(/\.$/, '');
+    const nice = (rw <= 40 && rh <= 40) ? rw + ':' + rh + '　' : '';
+    return nice + '≈ ' + dec + ' : 1';
+  }
+
+  function sigOf(f) {
+    if (!f || !f.ok) return '无匹配签名';
+    const map = {
+      'PNG': '89 50 4E 47 0D 0A 1A 0A',
+      'JPEG': 'FF D8 FF',
+      'GIF': '47 49 46 38 (GIF8)',
+      'WebP': '52 49 46 46 … 57 45 42 50',
+      'BMP': '42 4D',
+      'TIFF': '49 49 2A 00 / 4D 4D 00 2A',
+      'ICO': '00 00 01 00',
+      'CUR': '00 00 02 00',
+      'AVIF': '…66 74 79 70 (ftyp) + avif',
+      'HEIC / HEIF': '…66 74 79 70 (ftyp) + heic',
+      'JPEG XL': 'FF 0A',
+      'JPEG 2000': '00 00 00 0C 6A 50 20 20 …',
+      'PSD': '38 42 50 53',
+      'DDS': '44 44 53 20',
+      'OpenEXR': '76 2F 31 01',
+      'QOI': '71 6F 69 66',
+      'TGA': '尾部 54 52 55 45 56 49 53 49 4F 4E',
+      'Netpbm': '50 31…50 36',
+      'SVG': '文本 <svg'
+    };
+    return map[f.name] || '—';
+  }
+
+  /* =========================================================
+     7. 交互入口
+     ========================================================= */
+  function setLoading(label) {
+    busy = true;
+    viewer.classList.add('on');
+    dropzone.classList.add('hidden');
+    vname.textContent = label || '读取中…';
+    canvasBox.innerHTML = '<div class="unrender"><span class="spin"></span><div style="margin-top:10px">正在读取字节并比对魔数…</div></div>';
+    infoBody.innerHTML = '<div class="empty-tip"><span class="spin"></span> 解析中…</div>';
+  }
+
+  function setError(msg) {
+    busy = false;
+    viewer.classList.remove('on');
+    dropzone.classList.remove('hidden');
+    infoBody.innerHTML = '<div class="empty-tip" style="color:#ffb3bd">' + esc(msg) + '</div>';
+    toast(msg);
+  }
+
+  async function handleBlob(blob, meta) {
+    currentRemoteUrl = meta.remoteUrl || '';
+    updateShareBtn();
+    setLoading(meta.name || '读取中…');
+    try {
+      const r = await inspectBlob(blob, meta);
+      if (currentObjectUrl && currentObjectUrl !== r.url) URL.revokeObjectURL(currentObjectUrl);
+      currentObjectUrl = r.url;
+      vname.textContent = meta.name || '（无文件名）';
+      showPreview(r);
+      renderInfo(r);
+      busy = false;
+    } catch (e) {
+      setError(e.message || '解析失败');
+    }
+  }
+
+  function copyText(r) {
+    const f = r.fmt;
+    return [
+      '格式：' + (f.ok ? f.name + '（' + f.mime + '）' : '无法识别'),
+      '尺寸：' + (r.renderW ? r.renderW + ' × ' + r.renderH + ' px' : (r.head.w ? r.head.w + ' × ' + r.head.h + ' px' : '未知')),
+      '文件大小：' + r.size + ' B',
+      '魔数：' + sigOf(f),
+      '声明 MIME：' + (r.declaredMime || '无'),
+      '文件名：' + (r.meta.name || '—')
+    ].join('\n');
+  }
+
+  // 示例图片（本地 canvas 生成，不依赖任何外部资源）
+  function makeSample() {
+    const c = document.createElement('canvas');
+    c.width = 640; c.height = 400;
+    const g = c.getContext('2d');
+    const grd = g.createLinearGradient(0, 0, 640, 400);
+    grd.addColorStop(0, '#0f766e');
+    grd.addColorStop(0.55, '#0e7490');
+    grd.addColorStop(1, '#4338ca');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 640, 400);
+    g.strokeStyle = 'rgba(255,255,255,.18)';
+    g.lineWidth = 1;
+    for (let x = 0; x <= 640; x += 40) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 400); g.stroke(); }
+    for (let y = 0; y <= 400; y += 40) { g.beginPath(); g.moveTo(0, y); g.lineTo(640, y); g.stroke(); }
+    g.fillStyle = 'rgba(255,255,255,.96)';
+    g.font = '700 46px ui-sans-serif, system-ui, sans-serif';
+    g.fillText('Hello, magic bytes', 46, 190);
+    g.fillStyle = 'rgba(255,255,255,.72)';
+    g.font = '400 20px ui-monospace, Menlo, monospace';
+    g.fillText('640 x 400  ·  drag me around', 48, 232);
+    const b64 = c.toDataURL('image/png').split(',')[1];
+    const bin = atob(b64);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    handleBlob(new Blob([arr], { type: 'image/png' }), { name: '示例图片.png', declaredMime: 'image/png', sourceLabel: '内置示例' });
+  }
+
+  $('btnDemo').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!busy) makeSample();
+  });
+
+  // 本地文件
+  dropzone.addEventListener('click', () => fileInput.click());
+  dropzone.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
+  fileInput.addEventListener('change', () => {
+    const f = fileInput.files && fileInput.files[0];
+    if (f && !busy) handleBlob(f, { name: f.name, declaredMime: f.type, sourceLabel: '本地文件' });
+    fileInput.value = '';
+  });
+
+  // 拖拽
+  let dragDepth = 0;
+  function hasFiles(e) { return e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf('Files') > -1; }
+  ['dragenter', 'dragover'].forEach(ev => {
+    document.addEventListener(ev, (e) => {
+      e.preventDefault();
+      if (ev === 'dragenter') dragDepth++;
+      dropzone.classList.add('drag');
+    });
+  });
+  ['dragleave', 'drop'].forEach(ev => {
+    document.addEventListener(ev, (e) => {
+      e.preventDefault();
+      if (ev === 'dragleave') { dragDepth = Math.max(0, dragDepth - 1); if (dragDepth === 0) dropzone.classList.remove('drag'); }
+      else { dragDepth = 0; dropzone.classList.remove('drag'); }
+    });
+  });
+
+  document.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    const dt = e.dataTransfer;
+    if (!dt) return;
+    const files = dt.files;
+    if (files && files.length) {
+      const f = Array.from(files).find(x => /^image\//.test(x.type) || /\.(png|jpe?g|gif|webp|avif|heic|bmp|svg|ico|tiff?|jxl|psd|dds|exr|qoi|tga)$/i.test(x.name)) || files[0];
+      handleBlob(f, { name: f.name, declaredMime: f.type, sourceLabel: '拖入的本地文件' });
+      return;
+    }
+    // 拖入的是链接 / 文本 / 网页中的图片
+    const uri = (dt.getData('text/uri-list') || '').split('\n').map(s => s.trim()).filter(s => s && !s.startsWith('#'))[0];
+    const text = (dt.getData('text/plain') || '').trim();
+    const htmlData = dt.getData('text/html') || '';
+    let target = uri || (text && /^(https?:)?\/\/|^data:image\//i.test(text) ? text : '');
+    if (!target && htmlData) {
+      const m = htmlData.match(/<img[^>]+src\s*=\s*["']([^"']+)["']/i);
+      if (m) target = m[1];
+    }
+    if (target) { urlInput.value = target; loadFromUrl(target); }
+    else toast('没有检测到可用的图片或链接');
+  });
+
+  // URL
+  btnUrl.addEventListener('click', () => loadFromUrl(urlInput.value));
+  urlInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') loadFromUrl(urlInput.value); });
+
+  /* 本地路径：浏览器不允许网页按 C:\… 读盘，单独给提示而不是硬 fetch */
+  function decodeEntitiesLite(str) {
+    return String(str || '')
+      .replace(/&#0*92;|&#x0*5c;|&bsol;/gi, '\\')
+      .replace(/&#0*47;|&#x0*2f;/gi, '/')
+      .replace(/&quot;/g, '"')
+      .replace(/&#0*39;/g, "'")
+      .replace(/&amp;/g, '&');
+  }
+
+  function cleanLocalPath(str) {
+    let p = String(str).trim().replace(/^[<"']+|[>"']+$/g, '');
+    if (/^file:\/\//i.test(p)) {
+      try { p = decodeURIComponent(p.replace(/^file:\/\//i, '')); } catch (e) { /* 保留原样 */ }
+      p = p.replace(/^\/([a-zA-Z]:)/, '$1');
+    }
+    if (/^[a-zA-Z]:\\/.test(p)) p = p.replace(/\\{2,}/g, '\\');
+    return p;
+  }
+
+  function asLocalPath(str) {
+    if (/^file:\/\//i.test(str)) return true;
+    if (/^[a-zA-Z]:[\\/]/.test(str)) return true;
+    if (/^\\\\[^\\]/.test(str)) return true;
+    if (/^\.{1,2}[\\/]/.test(str)) return true;
+    if (!/^https?:/i.test(str) && /^[a-zA-Z]:$/.test(str)) return true;
+    return false;
+  }
+
+  function showLocalPathHint(rawPath) {
+    const path = cleanLocalPath(rawPath);
+    const base = path.split(/[\\/]/).filter(Boolean).pop() || path;
+
+    viewer.classList.add('on');
+    dropzone.classList.add('hidden');
+    vname.textContent = base;
+    canvasBox.innerHTML = '';
+
+    const box = document.createElement('div');
+    box.className = 'unrender';
+    box.innerHTML =
+      '<strong>这是本地文件路径，网页读不到磁盘</strong>' +
+      '浏览器不给网页按 <code>C:\\…</code> 打开本机文件的权限，<code>file://</code> 请求同样会被拦。<br>' +
+      '把文件拖到左侧即可，或按右侧「选择文件」。';
+    canvasBox.appendChild(box);
+
+    infoBody.innerHTML =
+      '<div class="fmt-head">' +
+        '<div class="fmt-badge unknown">本地路径</div>' +
+        '<div class="fmt-sub"><b>不是 URL，无法 fetch</b>路径只能交给操作系统</div>' +
+      '</div>' +
+      '<div class="note danger">收到的路径<br><span style="font-family:var(--mono);word-break:break-all;display:block;margin-top:4px">' + esc(path) + '</span></div>' +
+      '<ul class="hints">' +
+        '<li><b>拖</b><span>从资源管理器把文件拖进来，这条路最直接</span></li>' +
+        '<li><b>选</b><span>点「选择文件」后，在文件名输入框按 Ctrl+V 粘贴路径可直达该文件</span></li>' +
+        '<li><b>服</b><span>需要按 URL 读，就在文件所在目录起本地服务，用 http://localhost/… 访问</span></li>' +
+      '</ul>' +
+      '<div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">' +
+        '<button class="btn-primary" id="btnPick" style="padding:10px 16px" type="button">选择文件…</button>' +
+        '<button class="btn-ghost" id="btnCopyPath" type="button">复制路径</button>' +
+      '</div>';
+
+    const pickBtn = $('btnPick');
+    if (pickBtn) pickBtn.addEventListener('click', () => fileInput.click());
+
+    const copyBtn = $('btnCopyPath');
+    if (copyBtn) copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(path);
+        toast('路径已复制，可粘贴到文件选择框');
+      } catch (e) {
+        toast('复制失败，请手动选中路径');
+      }
+    });
+  }
+
+  /* ---- 地址栏参数：?url= / ?src= / ?img= / ?u=（也支持 #url=） ---- */
+  function readUrlParam() {
+    const search = (location.search || '').replace(/^\?/, '');
+    const hash = (location.hash || '').replace(/^#/, '');
+    const hay = /(?:^|&)(?:url|src|img|u)=/i.test(search) ? search : hash;
+    if (!hay) return '';
+    const m = hay.match(/(?:^|&)(?:url|src|img|u)=([\s\S]*)$/i);
+    if (!m) return '';
+
+    let v = m[1];
+    // 未编码时可能带自己的 & 参数，只有不像 URL 才截断
+    if (v.indexOf('&') > -1 && !/^(https?:|data:|file:|\/\/)/i.test(v)) v = v.split('&')[0];
+    try { v = decodeURIComponent(v); } catch (e) { /* 保持原样 */ }
+    v = v.trim().replace(/^[<"']+|[>"']+$/g, '');
+    if (/^https?:/i.test(v)) v = v.replace(/\\+$/, ''); // 末端多余的 \ 多半是复制残留
+    return v;
+  }
+
+  function shareUrlFor(src) {
+    const base = location.href.split(/[?#]/)[0];
+    return base + '?url=' + encodeURIComponent(src);
+  }
+
+  function updateShareBtn() {
+    if (!btnShare) return;
+    btnShare.hidden = !currentRemoteUrl;
+  }
+
+  function normalizeUrl(u) {
+    if (!u) return '';
+    if (/^data:image\//i.test(u)) return u;
+    if (/^\/\//.test(u)) return 'https:' + u;
+    if (/^https?:\/\//i.test(u)) return u;
+    if (/^[\w.-]+\.[a-z]{2,}\//i.test(u)) return 'https://' + u;
+    return u;
+  }
+
+  async function loadFromUrl(raw) {
+    let input = decodeEntitiesLite(raw).trim();
+    if (!input) { toast('请先输入图片链接或路径'); return; }
+    if (busy) return;
+
+    // 站内相对路径补成绝对地址；真正的磁盘路径则走提示流程
+    if (/^\/(?!\/)/.test(input) && /^https?:$/.test(location.protocol)) input = location.origin + input;
+    if (asLocalPath(input)) { showLocalPathHint(input); return; }
+
+    const url = normalizeUrl(input);
+    if (!url) { toast('请先输入图片链接'); return; }
+    const guessedName = (() => {
+      if (/^data:/i.test(url)) return 'data URL 图片';
+      try { const p = new URL(url); const seg = p.pathname.split('/').filter(Boolean).pop(); return seg ? decodeURIComponent(seg) : p.hostname; }
+      catch (e) { return '远程图片'; }
+    })();
+    setLoading(guessedName);
+
+    let resp = null;
+    try {
+      resp = await fetch(url, { mode: 'cors', credentials: 'omit', cache: 'no-store' });
+    } catch (e) {
+      resp = null;
+    }
+
+    if (!resp || !resp.ok) {
+      // 降级：只做预览，明确告知无法读字节
+      const reason = resp ? ('HTTP ' + resp.status) : '跨域被拒绝或网络不可达';
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      const ok = await new Promise(res => {
+        img.onload = () => res(true);
+        img.onerror = () => res(false);
+        img.src = url;
+      });
+      if (!ok) {
+        setError('无法加载该链接（' + reason + '）。可能不是图片、需要登录，或链接已失效。');
+        return;
+      }
+      busy = false;
+      currentRemoteUrl = url;
+      updateShareBtn();
+      const fakeBlobInfo = {
+        meta: { name: guessedName, declaredMime: '', sourceLabel: '远程 URL（受限）', corsNote: '该站禁止跨域读取字节（' + reason + '），无法解析魔数，下面只有浏览器解码出的尺寸。要完整识别请下载后拖入。' },
+        fmt: { name: '未读取', ok: false, ext: '—', mime: null, note: '字节不可读' },
+        head: { w: null, h: null, notes: [] },
+        bytes: new Uint8Array(0),
+        size: null, url: url, decoded: true,
+        renderW: img.naturalWidth, renderH: img.naturalHeight,
+        declaredMime: '', ms: 0
+      };
+      viewer.classList.add('on');
+      dropzone.classList.add('hidden');
+      vname.textContent = guessedName;
+      canvasBox.innerHTML = '';
+      const im = document.createElement('img');
+      im.src = url;
+      canvasBox.appendChild(im);
+      renderInfo(fakeBlobInfo);
+      return;
+    }
+
+    const contentType = resp.headers.get('content-type') || '';
+    const cd = resp.headers.get('content-length');
+    const blob = await resp.blob();
+    await handleBlob(blob, {
+      name: guessedName,
+      declaredMime: contentType,
+      remoteUrl: url,
+      sourceLabel: '远程 URL' + (cd ? '（Content-Length: ' + cd + '）' : '')
+    });
+  }
+
+  // 粘贴
+  document.addEventListener('paste', (e) => {
+    if (busy) return;
+    const items = (e.clipboardData && e.clipboardData.items) || [];
+    for (const it of items) {
+      if (it.kind === 'file' && /^image\//.test(it.type)) {
+        const f = it.getAsFile();
+        if (f) { handleBlob(f, { name: '剪贴板图片.' + (it.type.split('/')[1] || 'png'), declaredMime: it.type, sourceLabel: '剪贴板' }); return; }
+      }
+    }
+    const text = (e.clipboardData && e.clipboardData.getData('text')) || '';
+    if (text && /^(https?:)?\/\/|^data:image\//i.test(text.trim())) {
+      urlInput.value = text.trim();
+      loadFromUrl(text.trim());
+    }
+  });
+
+  btnReset.addEventListener('click', () => {
+    viewer.classList.remove('on');
+    dropzone.classList.remove('hidden');
+    canvasBox.innerHTML = '';
+    urlInput.value = '';
+    infoBody.innerHTML = '<div class="empty-tip">已清空。拖入新图片、粘贴截图或输入链接继续。</div>';
+    if (currentObjectUrl) { URL.revokeObjectURL(currentObjectUrl); currentObjectUrl = null; }
+    currentRemoteUrl = '';
+    updateShareBtn();
+    lastReport = null;
+  });
+
+  btnCopy.addEventListener('click', async () => {
+    if (!lastReport) return;
+    try {
+      await navigator.clipboard.writeText(copyText(lastReport));
+      toast('已复制识别结果');
+    } catch (e) {
+      toast('复制失败，浏览器未授予剪贴板权限');
+    }
+  });
+
+  if (btnShare) {
+    btnShare.addEventListener('click', async () => {
+      if (!currentRemoteUrl) return;
+      try {
+        await navigator.clipboard.writeText(shareUrlFor(currentRemoteUrl));
+        toast('已复制带 url 参数的链接');
+      } catch (e) {
+        toast('复制失败，浏览器未授予剪贴板权限');
+      }
+    });
+  }
+
+  /* =========================================================
+     8. 规则表渲染
+     ========================================================= */
+  (function bootFromParam() {
+    const target = readUrlParam();
+    if (!target) return;
+    urlInput.value = target;
+    loadFromUrl(target);
+  })();
+
+  (function initRules() {
+    $('ruleCount').textContent = RULES.length;
+    $('ruleList').innerHTML = RULES.map(r =>
+      '<div><span>' + esc(r.name) + '</span><span>' + esc(r.label) + '</span></div>'
+    ).join('');
+  })();
+
+})();
+</script>
+</body>
+</html>

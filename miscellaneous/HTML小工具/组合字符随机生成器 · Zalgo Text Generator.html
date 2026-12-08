@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>组合字符随机生成器 · Zalgo Text Generator</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --panel: #141b2d;
+    --panel-2: #1a2338;
+    --border: #26314d;
+    --text: #dbe4f0;
+    --muted: #8494b0;
+    --accent: #6c8cff;
+    --accent-2: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    background: radial-gradient(1200px 600px at 15% -10%, #1d2a4d 0%, #0b1020 55%) fixed;
+    color: var(--text);
+    font: 15px/1.6 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    padding: 28px 16px 60px;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; }
+
+  header { text-align: center; margin-bottom: 28px; }
+  h1 {
+    font-size: clamp(22px, 3.5vw, 30px);
+    margin: 0 0 6px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    letter-spacing: .5px;
+  }
+  .sub { color: var(--muted); font-size: 14px; margin: 0; }
+
+  .card {
+    background: linear-gradient(180deg, var(--panel), var(--panel-2));
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 18px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.25);
+  }
+  .card > h2 {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    margin: 0 0 12px;
+    font-weight: 600;
+  }
+  details.card > summary {
+    cursor: pointer; user-select: none; list-style: none;
+    font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px;
+    color: var(--muted); font-weight: 600;
+  }
+  details.card > summary::-webkit-details-marker { display: none; }
+  details.card > summary::before { content: '▸ '; }
+  details.card[open] > summary::before { content: '▾ '; }
+  details.card[open] > summary { margin-bottom: 16px; }
+
+  textarea {
+    width: 100%;
+    min-height: 120px;
+    resize: vertical;
+    background: #0d1424;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font: inherit;
+    font-size: 16px;
+    line-height: 1.9;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(108,140,255,.15);
+  }
+  #output {
+    font-size: 18px;
+    line-height: 2.4;
+    min-height: 160px;
+    letter-spacing: .5px;
+    font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", "Noto Sans", "DejaVu Sans", system-ui, sans-serif;
+  }
+
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .meta {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 12px; margin-top: 8px; font-size: 12px; color: var(--muted); flex-wrap: wrap;
+  }
+
+  button {
+    font: inherit; cursor: pointer; border-radius: 9px;
+    border: 1px solid var(--border);
+    background: #1d2740; color: var(--text);
+    padding: 9px 16px;
+    transition: all .15s;
+  }
+  button:hover { background: #26334f; border-color: #35456b; }
+  button:active { transform: translateY(1px); }
+  button.primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border: none; color: #fff; font-weight: 600; padding: 11px 22px;
+  }
+  button.primary:hover { filter: brightness(1.1); }
+  button.ghost { background: transparent; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; }
+  .presets button { padding: 7px 14px; font-size: 13px; }
+
+  .control {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 14px;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px dashed rgba(255,255,255,.06);
+  }
+  .control:last-child { border-bottom: none; }
+  .control .title { font-size: 14px; font-weight: 500; }
+  .control .desc { font-size: 12px; color: var(--muted); }
+
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  input[type="number"] {
+    width: 120px; background: #0d1424; border: 1px solid var(--border);
+    color: var(--text); border-radius: 8px; padding: 6px 10px; font: inherit;
+  }
+  input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer; }
+
+  .slider-wrap { display: flex; align-items: center; gap: 12px; min-width: 200px; }
+  .slider-wrap output {
+    min-width: 44px; text-align: center;
+    background: #0d1424; border: 1px solid var(--border);
+    border-radius: 7px; padding: 2px 8px; font-variant-numeric: tabular-nums;
+    font-size: 13px;
+  }
+
+  .weights { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .weight { background: #0f1727; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+  .weight label {
+    font-size: 12px; color: var(--muted);
+    display: flex; justify-content: space-between; margin-bottom: 6px;
+  }
+  .weight output { color: var(--accent); font-weight: 600; }
+
+  .toggles { display: flex; gap: 18px; flex-wrap: wrap; justify-content: flex-end; }
+  .toggle { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+
+  .tip {
+    font-size: 13px; color: var(--muted);
+    background: rgba(108,140,255,.06);
+    border: 1px solid rgba(108,140,255,.15);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .tip strong { color: var(--accent); }
+
+  .pool-group { margin-bottom: 18px; }
+  .pool-group h3 {
+    font-size: 13px; margin: 0 0 8px; color: var(--accent); font-weight: 600;
+  }
+  .pool-chars { display: flex; flex-wrap: wrap; gap: 4px; }
+  .pool-char {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 32px; height: 36px;
+    background: #0d1424; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 19px; padding: 0 4px; cursor: default;
+    transition: all .12s;
+  }
+  .pool-char:hover { border-color: var(--accent); background: #141d33; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 30px;
+    transform: translate(-50%, 20px);
+    background: #1f2a44; border: 1px solid var(--border);
+    color: var(--text); padding: 10px 20px; border-radius: 10px;
+    opacity: 0; pointer-events: none; transition: all .25s;
+    box-shadow: 0 10px 30px rgba(0,0,0,.4);
+    z-index: 10;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 620px) {
+    .weights { grid-template-columns: 1fr; }
+    .control { grid-template-columns: 1fr; }
+    .toggles { justify-content: flex-start; }
+    .slider-wrap { min-width: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>组合字符随机生成器</h1>
+    <p class="sub">给文字随机叠加组合用附加符号 · Zalgo Text Generator</p>
+  </header>
+
+  <section class="card">
+    <h2>① 输入</h2>
+    <textarea id="input" aria-label="输入文本" placeholder="输入要装饰的文字…"></textarea>
+    <div class="meta">
+      <span id="inputMeta"></span>
+      <button class="ghost" id="loadSample">载入示例</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>② 参数</h2>
+
+    <div class="presets" style="margin-bottom:16px">
+      <button data-preset="light">轻</button>
+      <button data-preset="medium">中</button>
+      <button data-preset="heavy">重</button>
+      <button data-preset="insane">疯狂</button>
+    </div>
+
+    <div class="control">
+      <div>
+        <div class="title">强度</div>
+        <div class="desc">每个字符最多叠加的标记数量</div>
+      </div>
+      <div class="slider-wrap">
+        <input type="range" id="intensity" min="0" max="30" value="6">
+        <output id="intensityOut">6</output>
+      </div>
+    </div>
+
+    <div class="control">
+      <div>
+        <div class="title">随机数量</div>
+        <div class="desc">每个字符实际叠加量随机，而非固定</div>
+      </div>
+      <input type="checkbox" id="randomCount" checked>
+    </div>
+
+    <div class="control" style="grid-template-columns:1fr">
+      <div>
+        <div class="title" style="margin-bottom:10px">方向权重</div>
+        <div class="weights">
+          <div class="weight">
+            <label>上方 <output id="waOut">5</output></label>
+            <input type="range" id="wAbove" min="0" max="10" value="5">
+          </div>
+          <div class="weight">
+            <label>中间 <output id="wmOut">2</output></label>
+            <input type="range" id="wMiddle" min="0" max="10" value="2">
+          </div>
+          <div class="weight">
+            <label>下方 <output id="wbOut">5</output></label>
+            <input type="range" id="wBelow" min="0" max="10" value="5">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="control" style="grid-template-columns:1fr">
+      <div>
+        <div class="title" style="margin-bottom:10px">组合标记可用性检测</div>
+        <div class="desc" style="margin-bottom:10px">
+          在当前字体环境下逐项检测标记能否被渲染。首次检测约需数秒，结果会缓存。
+        </div>
+        <div class="row">
+          <button id="runDetect">🔬 检测当前环境</button>
+          <label class="toggle">
+            <input type="checkbox" id="safeMode"> 安全模式（仅用检测通过的标记）
+          </label>
+        </div>
+        <div id="detectProgress" style="font-size:12px;color:var(--muted);margin-top:8px"></div>
+      </div>
+    </div>
+
+    <div class="control">
+      <div>
+        <div class="title">跳过</div>
+        <div class="desc">不被装饰的字符类型</div>
+      </div>
+      <div class="toggles">
+        <label class="toggle"><input type="checkbox" id="skipSpace" checked> 空格 / 制表符</label>
+        <label class="toggle"><input type="checkbox" id="skipEmoji" checked> Emoji</label>
+      </div>
+    </div>
+
+    <div class="control">
+      <div>
+        <div class="title">随机种子</div>
+        <div class="desc">相同种子与参数会得到相同结果</div>
+      </div>
+      <div class="row">
+        <input type="number" id="seed" value="20250101" min="0" max="4294967295">
+        <button id="randomSeed" title="随机种子">🎲</button>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:18px">
+      <button class="primary" id="generate">✨ 生成</button>
+      <label class="toggle" style="margin-left:6px">
+        <input type="checkbox" id="auto" checked> 参数变化时自动生成
+      </label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>③ 结果</h2>
+    <textarea id="output" readonly aria-label="生成结果"></textarea>
+    <div class="meta">
+      <span id="outputMeta"></span>
+      <div class="row">
+        <button id="copy">📋 复制</button>
+        <button id="download">💾 下载</button>
+        <button id="clear">🗑️ 清空</button>
+      </div>
+    </div>
+  </section>
+
+  <details class="card">
+    <summary>查看可用的组合字符池</summary>
+    <div id="poolPreview"></div>
+  </details>
+
+  <div class="tip">
+    <strong>⚠️ 提示：</strong>组合字符的实际渲染效果取决于系统字体与浏览器，某些符号可能显示为方框或缺字。
+    此类文本会严重影响屏幕阅读器、搜索索引与代码解析，请勿用于正式内容或代码中。
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ============================================================
+   * 组合字符池（Unicode 码点）
+   * ============================================================ */
+  const range = (a, b) => {
+    const out = [];
+    for (let cp = a; cp <= b; cp++) out.push(cp);
+    return out;
+  };
+
+  const ABOVE_CPS = [
+    ...range(0x0300, 0x0315),
+    ...range(0x031A, 0x031B),
+    ...range(0x033D, 0x0344),
+    0x0346,
+    ...range(0x034A, 0x034C),
+    ...range(0x0350, 0x0352),
+    0x0357, 0x0358, 0x035B,
+    ...range(0x0363, 0x036F),
+    0x20D0, 0x20D1, 0x20D4, 0x20D5, 0x20D6, 0x20D7,
+    0x20DB, 0x20DC, 0x20E1, 0x20E7, 0x20E9, 0x20F0
+  ];
+
+  const MIDDLE_CPS = [
+    ...range(0x0334, 0x0338),
+    0x20D2, 0x20D3, 0x20D8, 0x20D9, 0x20DA,
+    ...range(0x20DD, 0x20E0),
+    ...range(0x20E2, 0x20E6),
+    0x20EA, 0x20EB
+  ];
+
+  const BELOW_CPS = [
+    ...range(0x0316, 0x0320),
+    ...range(0x0321, 0x0333),
+    ...range(0x0339, 0x033C),
+    0x0345,
+    ...range(0x0347, 0x0349),
+    0x034D, 0x034E,
+    ...range(0x0353, 0x0356),
+    0x0359, 0x035A,
+    ...range(0x035C, 0x0362),
+    0x20E8,
+    ...range(0x20EC, 0x20EF)
+  ];
+
+  const ABOVE  = ABOVE_CPS.map(cp => String.fromCodePoint(cp));
+  const MIDDLE = MIDDLE_CPS.map(cp => String.fromCodePoint(cp));
+  const BELOW  = BELOW_CPS.map(cp => String.fromCodePoint(cp));
+
+  // 活跃池：检测完成后会被替换为过滤后的子集
+  let activeAbove  = ABOVE;
+  let activeMiddle = MIDDLE;
+  let activeBelow  = BELOW;
+  let safeMode = false;
+
+  // 结果区字体栈（必须与 CSS 中 #output 的 font-family 保持一致）
+  const OUTPUT_FONT_STACK =
+    '"Segoe UI Symbol", "Noto Sans Symbols 2", "Noto Sans", "DejaVu Sans", system-ui, sans-serif';
+
+  /* ============================================================
+   * DOM 引用
+   * ============================================================ */
+  const $ = id => document.getElementById(id);
+  const inputEl      = $('input');
+  const outputEl     = $('output');
+  const intensityEl  = $('intensity');
+  const intensityOut = $('intensityOut');
+  const randomCountEl= $('randomCount');
+  const wAboveEl     = $('wAbove');
+  const wMiddleEl    = $('wMiddle');
+  const wBelowEl     = $('wBelow');
+  const waOut        = $('waOut');
+  const wmOut        = $('wmOut');
+  const wbOut        = $('wbOut');
+  const skipSpaceEl  = $('skipSpace');
+  const skipEmojiEl  = $('skipEmoji');
+  const seedEl       = $('seed');
+  const autoEl       = $('auto');
+  const inputMeta    = $('inputMeta');
+  const outputMeta   = $('outputMeta');
+  const toastEl      = $('toast');
+
+  // 检测相关 DOM（可选，需空值保护）
+  const detectBtn      = $('runDetect');
+  const detectProgress = $('detectProgress');
+  const safeModeEl     = $('safeMode');
+
+  /* ============================================================
+   * 工具函数
+   * ============================================================ */
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  let segmenter = null;
+  try {
+    segmenter = new Intl.Segmenter('und', { granularity: 'grapheme' });
+  } catch (e) { /* 老浏览器回退到按码点拆分 */ }
+
+  function toGraphemes(text) {
+    if (segmenter) {
+      return Array.from(segmenter.segment(text), s => s.segment);
+    }
+    return Array.from(text);
+  }
+
+  const EMOJI_RE      = /\p{Extended_Pictographic}/u;
+  const MARK_ONLY_RE  = /^\p{M}+$/u;
+  const SPACE_ONLY_RE = /^\s+$/;
+
+  let toastTimer;
+  function showToast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1600);
+  }
+
+  /* ============================================================
+   * 核心：生成
+   * ============================================================ */
+  function generate() {
+    if (activeAbove.length + activeMiddle.length + activeBelow.length === 0) {
+      showToast('当前没有可用标记，请先运行检测或关闭安全模式');
+      return;
+    }
+
+    const text        = inputEl.value;
+    const intensity   = +intensityEl.value;
+    const randomCount = randomCountEl.checked;
+    const wa = +wAboveEl.value;
+    const wm = +wMiddleEl.value;
+    const wb = +wBelowEl.value;
+    const totalW = wa + wm + wb;
+    const skipSpace = skipSpaceEl.checked;
+    const skipEmoji = skipEmojiEl.checked;
+    const seed = ((+seedEl.value) >>> 0) || 1;
+    const rand = mulberry32(seed);
+
+    if (totalW === 0) {
+      showToast('请至少给一个方向分配权重');
+      return;
+    }
+
+    const graphemes = toGraphemes(text);
+    const parts = [];
+    let markCount = 0;
+
+    for (const g of graphemes) {
+      parts.push(g);
+
+      if (g === '\n' || g === '\r') continue;
+      if (skipSpace && SPACE_ONLY_RE.test(g)) continue;
+      if (skipEmoji && EMOJI_RE.test(g)) continue;
+      if (MARK_ONLY_RE.test(g)) continue;
+
+      let n;
+      if (randomCount) {
+        n = Math.round((rand() * 0.6 + rand() * 0.4) * intensity);
+      } else {
+        n = intensity;
+      }
+
+      for (let i = 0; i < n; i++) {
+        const r = rand() * totalW;
+        let pool;
+        if (r < wa) pool = activeAbove;
+        else if (r < wa + wm) pool = activeMiddle;
+        else pool = activeBelow;
+
+        parts.push(pool[Math.floor(rand() * pool.length)]);
+        markCount++;
+      }
+    }
+
+    outputEl.value = parts.join('');
+    outputMeta.textContent =
+      `共 ${[...outputEl.value].length} 个码点 · 叠加了 ${markCount} 个组合标记`;
+  }
+
+  function updateInputMeta() {
+    const t = inputEl.value;
+    const gs = toGraphemes(t);
+    inputMeta.textContent = `${gs.length} 个字素 · ${[...t].length} 个码点`;
+  }
+
+  function syncOutputs() {
+    intensityOut.value = intensityEl.value;
+    waOut.value = wAboveEl.value;
+    wmOut.value = wMiddleEl.value;
+    wbOut.value = wBelowEl.value;
+  }
+
+  /* ============================================================
+   * 组合标记可用性检测（Canvas 差分像素对比）
+   * ============================================================ */
+  const SUPPORT_CACHE_KEY = 'combining-mark-support-v1';
+
+  function renderToPixels(fontStack, text, size, dpr) {
+    const padding = size;
+    const w = size * 3, h = size * 3;
+    const canvas = document.createElement('canvas');
+    canvas.width  = Math.ceil(w * dpr);
+    canvas.height = Math.ceil(h * dpr);
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.scale(dpr, dpr);
+    ctx.font = `${size}px ${fontStack}`;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#000';
+    ctx.fillText(text, padding, h / 2);
+    return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  }
+
+  function diffAlpha(a, b, threshold = 16) {
+    let count = 0;
+    for (let i = 3; i < a.length; i += 4) {
+      if (Math.abs(a[i] - b[i]) > threshold) count++;
+    }
+    return count;
+  }
+
+  async function detectMarkSupport(fontStack, markCodePoint) {
+    const bases = ['A', 'o', 'n'];
+    const size = 64;
+    const minDiffRatio = 0.0005;
+    const maxDiffRatio = 0.25;
+    const dpr = window.devicePixelRatio || 1;
+    const mark = String.fromCodePoint(markCodePoint);
+    const votes = [];
+
+    for (const base of bases) {
+      const basePixels = renderToPixels(fontStack, base, size, dpr);
+
+      // 基字符本身必须被渲染出来，否则无法作为参照
+      let baseInk = 0;
+      for (let i = 3; i < basePixels.length; i += 4) {
+        if (basePixels[i] > 16) baseInk++;
+      }
+      if (baseInk < 10) continue;
+
+      const seqPixels = renderToPixels(fontStack, base + mark, size, dpr);
+      const diff = diffAlpha(basePixels, seqPixels);
+      const ratio = diff / (basePixels.length / 4);
+
+      if (ratio < minDiffRatio) votes.push('unsupported');
+      else if (ratio > maxDiffRatio) votes.push('uncertain');
+      else votes.push('supported');
+    }
+
+    if (votes.length === 0) return 'uncertain';
+    const tally = votes.reduce((m, v) => (m[v] = (m[v] || 0) + 1, m), {});
+    const best = Object.entries(tally).sort((a, b) => b[1] - a[1])[0][0];
+    return tally[best] > votes.length / 2 ? best : 'uncertain';
+  }
+
+  async function detectPool(cps, onProgress) {
+    await document.fonts.ready;
+
+    let cache = {};
+    try {
+      cache = JSON.parse(localStorage.getItem(SUPPORT_CACHE_KEY) || '{}');
+    } catch (e) { /* 缓存损坏则忽略 */ }
+
+    const cacheKeyBase = OUTPUT_FONT_STACK + '|' + navigator.userAgent;
+    const results = { supported: [], uncertain: [], unsupported: [] };
+
+    for (let i = 0; i < cps.length; i++) {
+      const cp = cps[i];
+      const key = cacheKeyBase + '|' + cp;
+      let verdict = cache[key];
+      if (!verdict) {
+        verdict = await detectMarkSupport(OUTPUT_FONT_STACK, cp);
+        cache[key] = verdict;
+      }
+      results[verdict].push(cp);
+      if (onProgress) onProgress(i + 1, cps.length);
+
+      // 每 10 个让出主线程，避免页面卡死
+      if (i % 10 === 9) await new Promise(r => setTimeout(r, 0));
+    }
+
+    try {
+      localStorage.setItem(SUPPORT_CACHE_KEY, JSON.stringify(cache));
+    } catch (e) { /* 存储满或禁用时忽略 */ }
+
+    return results;
+  }
+
+  /* ============================================================
+   * 事件绑定
+   * ============================================================ */
+  let debounceTimer;
+  function scheduleGenerate() {
+    if (!autoEl.checked) return;
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(generate, 180);
+  }
+
+  function refresh() {
+    syncOutputs();
+    scheduleGenerate();
+  }
+
+  [intensityEl, wAboveEl, wMiddleEl, wBelowEl].forEach(el =>
+    el.addEventListener('input', refresh)
+  );
+  [randomCountEl, skipSpaceEl, skipEmojiEl].forEach(el =>
+    el.addEventListener('change', refresh)
+  );
+  seedEl.addEventListener('input', refresh);
+  inputEl.addEventListener('input', () => {
+    updateInputMeta();
+    scheduleGenerate();
+  });
+
+    $('generate').addEventListener('click', () => {
+    seedEl.value = Math.floor(Math.random() * 1e9); // 换一个新种子
+    generate();                                     // 再按新种子生成
+  });
+
+  $('randomSeed').addEventListener('click', () => {
+    seedEl.value = Math.floor(Math.random() * 1e9);
+    generate();
+  });
+
+  /* ---------- 预设 ---------- */
+  const PRESETS = {
+    light:  { intensity: 2,  randomCount: true,  wAbove: 4, wMiddle: 1, wBelow: 3 },
+    medium: { intensity: 6,  randomCount: true,  wAbove: 5, wMiddle: 2, wBelow: 5 },
+    heavy:  { intensity: 12, randomCount: true,  wAbove: 6, wMiddle: 3, wBelow: 6 },
+    insane: { intensity: 25, randomCount: false, wAbove: 7, wMiddle: 5, wBelow: 7 }
+  };
+
+  document.querySelectorAll('[data-preset]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const p = PRESETS[btn.dataset.preset];
+      intensityEl.value     = p.intensity;
+      randomCountEl.checked = p.randomCount;
+      wAboveEl.value        = p.wAbove;
+      wMiddleEl.value       = p.wMiddle;
+      wBelowEl.value        = p.wBelow;
+      syncOutputs();
+      generate();
+    });
+  });
+
+  /* ---------- 复制 / 下载 / 清空 ---------- */
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:absolute; left:-9999px; top:0;';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    let success = false;
+    try { success = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    showToast(success ? '已复制' : '复制失败，请手动选择');
+  }
+
+  $('copy').addEventListener('click', async () => {
+    const text = outputEl.value;
+    if (!text) { showToast('没有内容可复制'); return; }
+
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('已复制到剪贴板');
+        return;
+      } catch (e) { /* 权限被拒等情况，走降级 */ }
+    }
+    fallbackCopy(text);
+  });
+
+  $('download').addEventListener('click', () => {
+    if (!outputEl.value) { showToast('没有内容可下载'); return; }
+    const blob = new Blob([outputEl.value], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'combining-' + Date.now() + '.txt';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  $('clear').addEventListener('click', () => {
+    outputEl.value = '';
+    outputMeta.textContent = '';
+    showToast('已清空结果');
+  });
+
+  $('loadSample').addEventListener('click', () => {
+    inputEl.value = '你好，世界！Hello, World! 这是一个测试。';
+    updateInputMeta();
+    generate();
+  });
+
+  /* ---------- 检测按钮 & 安全模式 ---------- */
+  if (detectBtn) {
+    detectBtn.addEventListener('click', async () => {
+      const allCps = [...ABOVE_CPS, ...MIDDLE_CPS, ...BELOW_CPS];
+      detectBtn.disabled = true;
+      if (detectProgress) {
+        detectProgress.textContent = `检测中… 0 / ${allCps.length}`;
+      }
+
+      const res = await detectPool(allCps, (done, total) => {
+        if (detectProgress) {
+          detectProgress.textContent = `检测中… ${done} / ${total}`;
+        }
+      });
+
+      const supportedSet = new Set(res.supported);
+      activeAbove  = ABOVE .filter((_, i) => supportedSet.has(ABOVE_CPS[i]));
+      activeMiddle = MIDDLE.filter((_, i) => supportedSet.has(MIDDLE_CPS[i]));
+      activeBelow  = BELOW .filter((_, i) => supportedSet.has(BELOW_CPS[i]));
+
+      if (detectProgress) {
+        detectProgress.textContent =
+          `检测完成：支持 ${res.supported.length} · 不确定 ${res.uncertain.length} · 不支持 ${res.unsupported.length}`;
+      }
+      detectBtn.disabled = false;
+
+      if (safeModeEl && safeModeEl.checked) generate();
+    });
+  }
+
+  if (safeModeEl) {
+    safeModeEl.addEventListener('change', () => {
+      safeMode = safeModeEl.checked;
+
+      if (safeMode && activeAbove.length + activeMiddle.length + activeBelow.length === 0) {
+        showToast('请先点击“检测当前环境”');
+        safeModeEl.checked = false;
+        safeMode = false;
+        return;
+      }
+      if (!safeMode) {
+        // 关闭安全模式：恢复全集
+        activeAbove = ABOVE;
+        activeMiddle = MIDDLE;
+        activeBelow = BELOW;
+      }
+      generate();
+    });
+  }
+
+  /* ---------- 字符池预览 ---------- */
+  function renderPool() {
+    const preview = $('poolPreview');
+    if (!preview) return;
+
+    const groups = [
+      ['上方', ABOVE_CPS],
+      ['中间 / 包围', MIDDLE_CPS],
+      ['下方', BELOW_CPS]
+    ];
+
+    preview.innerHTML = groups.map(([name, cps]) => `
+      <div class="pool-group">
+        <h3>${name}（${cps.length} 个）</h3>
+        <div class="pool-chars">
+          ${cps.map(cp => {
+            const hex = cp.toString(16).toUpperCase().padStart(4, '0');
+            return `<span class="pool-char" title="U+${hex}">◌${String.fromCodePoint(cp)}</span>`;
+          }).join('')}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  /* ============================================================
+   * 初始化
+   * ============================================================ */
+  inputEl.value = '你好，世界！Hello, World! 组合字符测试。';
+  updateInputMeta();
+  syncOutputs();
+  generate();
+  renderPool();
+})();
+</script>
+</body>
+</html>

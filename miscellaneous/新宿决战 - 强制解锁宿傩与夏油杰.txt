@@ -1,0 +1,52 @@
+// ==UserScript==
+// @name         新宿决战 - 强制解锁宿傩与夏油杰
+// @namespace    http://tampermonkey.net/
+// @version      1.0
+// @description  自动解锁 B站 Toy《宇宙无敌超级霹雳新宿决战》中的两面宿傩与夏油杰
+// @author       You
+// @match        https://www.bilibili.com/toy/3avpeuj9fIhdehr3/*
+// @match        https://www.bilibilitoy.com/toy/3avpeuj9fIhdehr3/*
+// @run-at       document-idle
+// @grant        none
+// ==/UserScript==
+
+(function() {
+    'use strict';
+
+    console.log("🔍 油猴脚本已启动，等待游戏环境加载...");
+
+    // 使用定时器轮询，等待 toy.js 加载完毕并挂载 window.ToyUnlock
+    const timer = setInterval(() => {
+        // 检查 ToyUnlock 是否已挂载，并且还没被我们修改过
+        if (window.ToyUnlock && !window.ToyUnlock.__isHacked) {
+
+            // 打上标记，防止重复覆盖
+            window.ToyUnlock.__isHacked = true;
+
+            // 核心逻辑：暴力重写判定方法
+            window.ToyUnlock.isUnlocked = () => true;
+            window.ToyUnlock.isLocked = () => false;
+
+            // 同时重写底层数据对象的读写（防止游戏内部还有二次校验）
+            // 这里尝试欺骗全局的初始化逻辑
+            if (window.ToyUnlock.onEnterGame) {
+                window.ToyUnlock.onEnterGame = () => {}; // 跳过自动检查
+            }
+
+            // 强制刷新选人界面的 UI（立绘、锁头图标）
+            if (typeof window.applyCharLock === 'function') {
+                window.applyCharLock();
+            } else if (typeof window.applySukunaLock === 'function') {
+                window.applySukunaLock();
+            }
+
+            console.log("✅ 油猴脚本：两面宿傩与夏油杰已强制解锁！");
+
+            // 任务完成，清理定时器
+            clearInterval(timer);
+        }
+    }, 500);
+
+    // 防呆设计：15秒后如果还没找到，强制停止轮询，避免死循环
+    setTimeout(() => { clearInterval(timer); }, 15000);
+})();
